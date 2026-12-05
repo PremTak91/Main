@@ -1,0 +1,41 @@
+name: Build and Deploy to Oracle Cloud
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Build JAR
+        run: mvn clean package -DskipTests
+
+      - name: Deploy JAR and Restart Service
+        env:
+          SSH_KEY: ${{ secrets.OCI_SSH_KEY }}
+          HOST: ${{ secrets.OCI_HOST }}
+          USER: ${{ secrets.OCI_USER }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/oci_key
+          chmod 600 ~/.ssh/oci_key
+
+          # Upload the newly built JAR (excludes .original jar)
+          JAR_FILE=$(ls target/*.jar | grep -v 'original' | head -n 1)
+          scp -i ~/.ssh/oci_key -o StrictHostKeyChecking=no "$JAR_FILE" "$USER@$HOST:/home/ubuntu/app.jar"
+
+          # Restart the Spring Boot service
+          ssh -i ~/.ssh/oci_key -o StrictHostKeyChecking=no "$USER@$HOST" "sudo systemctl restart nrs-solar && sudo systemctl is-active nrs-solar"
