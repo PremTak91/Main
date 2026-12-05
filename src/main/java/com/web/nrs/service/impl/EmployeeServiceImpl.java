@@ -104,6 +104,8 @@ public class EmployeeServiceImpl implements EmployeeService {
     @Override
     @Transactional
     public boolean save(EmployeeRegistrationRequest employeeDetails) {
+        Long currentTenant = com.web.nrs.config.TenantContext.getCurrentTenant();
+        long companyId = (currentTenant != null && currentTenant > 0L) ? currentTenant : 1L;
 
         // 1️⃣ Save Employee
         EmployeeEntity employee = new EmployeeEntity();
@@ -120,6 +122,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setEmpStatus(1);
         employee.setAuditTimeStamp(LocalDateTime.now());
         employee.setPreviousExperience(employeeDetails.getPreviousExperience());
+        employee.setCompanyId(companyId);
         if (employeeDetails.getDateOfBirth() != null) {
             employee.setDateOfBirth(employeeDetails.getDateOfBirth().trim().isEmpty() ? null : employeeDetails.getDateOfBirth());
         }
@@ -142,6 +145,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         login.setId(employee.getId());
         login.setUsername(employeeDetails.getEmail());
         login.setCustomId("NRS-" + employee.getId());
+        login.setCompanyId(companyId);
         login.setPassword(passwordEncoder.encode(employeeDetails.getPassword()));
 
         login = loginRepository.save(login);

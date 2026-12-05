@@ -31,16 +31,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String path = request.getServletPath();
 
-        // Skip static resources and public endpoints
+        // Skip static resources and login endpoints
         if (path.startsWith("/css/") || path.startsWith("/js/") ||
                 path.startsWith("/images/") || path.startsWith("/webjars/") ||
                 path.startsWith("/icons/") || path.equals("/manifest.json") ||
                 path.equals("/sw.js") ||
-                path.equals("/login") || path.startsWith("/login/") ||
-                path.equals("/registration") || path.startsWith("/registration/")) {
+                path.equals("/login") || path.startsWith("/login/")) {
             filterChain.doFilter(request, response);
             return;
         }
+
+        boolean isPublicRegistration = path.equals("/registration") || path.startsWith("/registration/");
 
         String token = null;
         String username = null;
@@ -67,8 +68,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 // Token is expired or invalid — clear the cookie
                 clearJwtCookie(response);
 
-                // Determine if this is an AJAX/API request or a page navigation
-                if (isAjaxRequest(request)) {
+                // Public registration must remain accessible even if a stale/expired cookie is present
+                if (isPublicRegistration) {
+                    token = null;
+                } else if (isAjaxRequest(request)) {
                     // Return 401 JSON — frontend interceptor will redirect
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.setContentType("application/json");
@@ -82,7 +85,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             }
 
             // 4️⃣ Token is valid — extract username and set authentication
-            username = jwtUtil.getUsernameFromToken(token);
+            if (token != null) {
+                username = jwtUtil.getUsernameFromToken(token);
+            }
 
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 try {
@@ -103,8 +108,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     return;
                 } catch (Exception ex) {
                     clearJwtCookie(response);
-                    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid user");
-                    return;
+                    if (isPublicRegistration) {
+                        token = null;
+                        username = null;
+                    } else {
+                        response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid user");
+                        return;
+                    }
                 }
             }
         }
@@ -112,7 +122,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         try {
             if (token != null && username != null) {
                 Long companyId = jwtUtil.getCompanyIdFromToken(token);
-                if (companyId != null) {
+                if (companyId != null && companyId > 0) {
                     com.web.nrs.config.TenantContext.setCurrentTenant(companyId);
                 }
             }
