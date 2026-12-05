@@ -23,7 +23,6 @@ public class DocumentServiceImpl implements DocumentService {
     @Override
     public DocumentEntity saveDocument(String name, MultipartFile file) {
         try {
-            // Upload the file to Cloudinary with resource_type="raw"
             java.util.Map<String, String> uploadResult = cloudinaryStorageService.uploadDocument("nrs_documents", file);
             String publicId = uploadResult.get("public_id");
             String url = uploadResult.get("url");
@@ -41,7 +40,6 @@ public class DocumentServiceImpl implements DocumentService {
                 .orElseThrow(() -> new RuntimeException("Document not found with ID: " + id));
 
         try {
-            // Delete the raw document from Cloudinary
             cloudinaryStorageService.deleteDocument(document.getPublicId());
             documentRepository.delete(document);
         } catch (Exception e) {

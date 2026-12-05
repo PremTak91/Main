@@ -1,6 +1,6 @@
 package com.web.nrs.controller;
 
-import com.web.nrs.DTO.EmployeeDTO;
+import com.web.nrs.dto.EmployeeDTO;
 import com.web.nrs.entity.EmployeeEntity;
 import com.web.nrs.model.EmployeeRegistrationRequest;
 import com.web.nrs.security.JwtUtil;

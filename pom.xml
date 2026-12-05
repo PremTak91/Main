@@ -117,12 +117,7 @@
 		<artifactId>thymeleaf-extras-springsecurity6</artifactId>
 	</dependency>
 
-	<!-- Cloudinary for Image Storage -->
-	<dependency>
-		<groupId>com.cloudinary</groupId>
-		<artifactId>cloudinary-http44</artifactId>
-		<version>1.36.0</version>
-	</dependency>
+
 
 	<!-- Thumbnailator for Image Compression -->
 	<dependency>

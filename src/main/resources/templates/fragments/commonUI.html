@@ -3,6 +3,21 @@
 
 <body>
 
+    <!-- PWA Head Tags -->
+    <th:block th:fragment="pwaHead">
+        <link rel="manifest" href="/NRS/manifest.json">
+        <meta name="theme-color" content="#1a237e">
+    </th:block>
+
+    <!-- PWA Service Worker Registration -->
+    <script th:fragment="pwaSw">
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/NRS/sw.js')
+                .then(() => console.log('PWA Service Worker registered'))
+                .catch(err => console.error('SW registration failed:', err));
+        }
+    </script>
+
     <!-- Common Loader -->
     <div th:fragment="loader" id="pageLoader"
         class="d-none position-fixed top-0 start-0 w-100 h-100 justify-content-center align-items-center"

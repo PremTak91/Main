@@ -1,6 +1,6 @@
 package com.web.nrs.controller;
 
-import com.web.nrs.DTO.TimesheetDTO;
+import com.web.nrs.dto.TimesheetDTO;
 import com.web.nrs.entity.EmployeeEntity;
 import com.web.nrs.service.EmployeeService;
 import com.web.nrs.utils.ApiResponse;
@@ -258,7 +258,7 @@ public class TimesheetController {
                 filterEmployeeName = null;
             }
 
-            Page<com.web.nrs.DTO.MissingTimesheetDTO> missingPage = employeeService.getMissingTimesheets(
+            Page<com.web.nrs.dto.MissingTimesheetDTO> missingPage = employeeService.getMissingTimesheets(
                     filterEmployeeId, filterEmployeeName, startDate, endDate, pageable);
 
             return ResponseEntity.ok(ApiResponse.success("Missing timesheets fetched", missingPage));

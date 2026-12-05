@@ -1,7 +1,7 @@
 package com.web.nrs.controller;
 
 import com.web.nrs.utils.ApiResponse;
-import com.web.nrs.DTO.RolesPermissionsDTO;
+import com.web.nrs.dto.RolesPermissionsDTO;
 import com.web.nrs.entity.RoleEntity;
 import com.web.nrs.service.RolesPermissionsService;
 import lombok.RequiredArgsConstructor;

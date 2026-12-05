@@ -1,8 +1,8 @@
 package com.web.nrs.service.impl;
 
-import com.web.nrs.DTO.EmployeeDTO;
-import com.web.nrs.DTO.EmployeeListDTO;
-import com.web.nrs.DTO.TimesheetDTO;
+import com.web.nrs.dto.EmployeeDTO;
+import com.web.nrs.dto.EmployeeListDTO;
+import com.web.nrs.dto.TimesheetDTO;
 import com.web.nrs.entity.*;
 import com.web.nrs.model.EmployeeRegistrationRequest;
 import com.web.nrs.repository.*;
@@ -243,9 +243,7 @@ public class EmployeeServiceImpl implements EmployeeService {
 
         if (photo != null && !photo.isEmpty()) {
             try {
-                // Try to delete old photo if it is a Cloudinary public ID
-                // Cloudinary generates random UUIDs as public_ids usually 36 chars long, but let's just attempt deletion
-                if (employee.getPhoto() != null && !employee.getPhoto().isEmpty() && !employee.getPhoto().contains(".")) {
+                if (employee.getPhoto() != null && !employee.getPhoto().isEmpty()) {
                     try {
                         cloudinaryStorageService.deleteImage(employee.getPhoto());
                     } catch (Exception e) {
@@ -259,7 +257,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 employee.setPhoto(url);
                 employeeRepository.save(employee);
             } catch (IOException e) {
-                throw new RuntimeException("Failed to upload photo to Cloudinary", e);
+                throw new RuntimeException("Failed to upload profile photo", e);
             }
         }
     }
@@ -837,10 +835,10 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public org.springframework.data.domain.Page<com.web.nrs.DTO.MissingTimesheetDTO> getMissingTimesheets(
+    public org.springframework.data.domain.Page<com.web.nrs.dto.MissingTimesheetDTO> getMissingTimesheets(
             Long employeeId, String employeeName, LocalDate startDate, LocalDate endDate, org.springframework.data.domain.Pageable pageable) {
         
-        List<com.web.nrs.DTO.MissingTimesheetDTO> missingList = new java.util.ArrayList<>();
+        List<com.web.nrs.dto.MissingTimesheetDTO> missingList = new java.util.ArrayList<>();
         
         LocalDate start = (startDate != null) ? startDate : (endDate != null ? endDate.minusDays(6) : LocalDate.now().minusDays(6));
         LocalDate end = (endDate != null) ? endDate : LocalDate.now();
@@ -892,7 +890,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 boolean hasAttendance = employeeAttendanceRepository.findByEmployeeIdAndAttendanceDate(emp.getId(), date).isPresent();
                 if (!hasAttendance) {
                     String desigName = emp.getDesignationId() != null ? designationMap.get(emp.getDesignationId()) : "Employee";
-                    missingList.add(com.web.nrs.DTO.MissingTimesheetDTO.builder()
+                    missingList.add(com.web.nrs.dto.MissingTimesheetDTO.builder()
                             .employeeId(emp.getId())
                             .employeeName(emp.getFullName())
                             .missingDate(date)
@@ -907,7 +905,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         int startIdx = (int) pageable.getOffset();
         int endIdx = Math.min((startIdx + pageable.getPageSize()), missingList.size());
         
-        List<com.web.nrs.DTO.MissingTimesheetDTO> pageContent;
+        List<com.web.nrs.dto.MissingTimesheetDTO> pageContent;
         if (startIdx <= missingList.size()) {
             pageContent = missingList.subList(startIdx, endIdx);
         } else {

@@ -1,8 +1,8 @@
 package com.web.nrs.service;
 
-import com.web.nrs.DTO.EmployeeDTO;
-import com.web.nrs.DTO.EmployeeListDTO;
-import com.web.nrs.DTO.TimesheetDTO;
+import com.web.nrs.dto.EmployeeDTO;
+import com.web.nrs.dto.EmployeeListDTO;
+import com.web.nrs.dto.TimesheetDTO;
 import com.web.nrs.entity.DesignationEntity;
 import com.web.nrs.entity.EmployeeEntity;
 import com.web.nrs.entity.RoleEntity;
@@ -61,6 +61,6 @@ public interface EmployeeService {
     void deleteManualTimesheetRequest(Long requestId);
     List<java.util.Map<String, Object>> getAllManualRequests();
     List<java.util.Map<String, Object>> getEmployeeIdAndNames();
-    org.springframework.data.domain.Page<com.web.nrs.DTO.MissingTimesheetDTO> getMissingTimesheets(
+    org.springframework.data.domain.Page<com.web.nrs.dto.MissingTimesheetDTO> getMissingTimesheets(
             Long employeeId, String employeeName, LocalDate startDate, LocalDate endDate, org.springframework.data.domain.Pageable pageable);
 }
