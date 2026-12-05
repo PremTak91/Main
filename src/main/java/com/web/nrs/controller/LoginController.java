@@ -50,10 +50,10 @@ public class LoginController {
         Optional<EmployeeEntity> employeeEntity = employeeService.getEmployeeByEmailId(loginRequest.getUsername());
 
         Long companyId = user.map(LoginEntity::getCompanyId).orElse(null);
-        if (companyId == null && employeeEntity.isPresent()) {
+        if ((companyId == null || companyId <= 0) && employeeEntity.isPresent()) {
             companyId = employeeEntity.get().getCompanyId();
         }
-        if (companyId == null) {
+        if (companyId == null || companyId <= 0) {
             companyId = 1L;
         }
 
