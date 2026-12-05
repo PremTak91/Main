@@ -1,6 +1,6 @@
 package com.web.nrs.controller;
 
-import com.web.nrs.DTO.EmployeeListDTO;
+import com.web.nrs.dto.EmployeeListDTO;
 import com.web.nrs.utils.ApiResponse;
 import com.web.nrs.utils.PaginationUtils;
 import com.web.nrs.entity.EmployeeEntity;

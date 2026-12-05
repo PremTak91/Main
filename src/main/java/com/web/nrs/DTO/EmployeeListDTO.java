@@ -1,4 +1,4 @@
-package com.web.nrs.DTO;
+package com.web.nrs.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -1,4 +1,4 @@
-package com.web.nrs.DTO;
+package com.web.nrs.dto;
 
 import com.web.nrs.entity.DesignationEntity;
 import com.web.nrs.entity.EmployeeEntity;

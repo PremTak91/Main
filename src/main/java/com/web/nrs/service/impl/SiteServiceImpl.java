@@ -101,7 +101,7 @@ public class SiteServiceImpl implements SiteService {
     @Transactional
     public boolean deleteSite(Long id) {
         if (siteDetailsRepository.existsById(id)) {
-            // Delete associated photos from Cloudinary
+            // Delete associated photos from storage
             List<SitePhotoEntity> photos = sitePhotoRepository.findBySiteId(id);
             for (SitePhotoEntity photo : photos) {
                 cloudinaryStorageService.deleteImage(photo.getObjectKey());

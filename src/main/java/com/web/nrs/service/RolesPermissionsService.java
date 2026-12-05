@@ -1,6 +1,6 @@
 package com.web.nrs.service;
 
-import com.web.nrs.DTO.RolesPermissionsDTO;
+import com.web.nrs.dto.RolesPermissionsDTO;
 import com.web.nrs.entity.RoleEntity;
 
 import java.util.List;

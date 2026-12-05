@@ -34,6 +34,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // Skip static resources and public endpoints
         if (path.startsWith("/css/") || path.startsWith("/js/") ||
                 path.startsWith("/images/") || path.startsWith("/webjars/") ||
+                path.startsWith("/icons/") || path.equals("/manifest.json") ||
+                path.equals("/sw.js") ||
                 path.equals("/login") || path.startsWith("/login/") ||
                 path.equals("/registration") || path.startsWith("/registration/")) {
             filterChain.doFilter(request, response);

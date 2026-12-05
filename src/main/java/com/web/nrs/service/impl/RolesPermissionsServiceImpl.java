@@ -1,6 +1,6 @@
 package com.web.nrs.service.impl;
 
-import com.web.nrs.DTO.RolesPermissionsDTO;
+import com.web.nrs.dto.RolesPermissionsDTO;
 import com.web.nrs.entity.*;
 import com.web.nrs.repository.*;
 import com.web.nrs.service.RolesPermissionsService;

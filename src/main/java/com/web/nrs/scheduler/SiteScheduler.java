@@ -32,7 +32,6 @@ public class SiteScheduler {
         int count = 0;
         for (SitePhotoEntity photo : oldPhotos) {
             try {
-                // Delete from Cloudinary
                 cloudinaryStorageService.deleteImage(photo.getObjectKey());
                 // Delete from Database
                 sitePhotoRepository.delete(photo);
