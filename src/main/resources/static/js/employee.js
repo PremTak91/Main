@@ -160,9 +160,7 @@ function populateEditForm(data, roleId) {
     if (roleId) {
         document.getElementById('roleId').value = roleId;
     }
-    if (data.empMainterId) {
-        document.getElementById('empMainterId').value = data.empMainterId;
-    }
+    document.getElementById('empMainterId').value = data.empMainterId || '';
     if (data.empStatus !== null && data.empStatus !== undefined) {
         // Map integer back to string for select if needed
         const statusMap = {
@@ -182,6 +180,13 @@ function resetEmployeeForm() {
     document.getElementById('employeeForm').reset();
     document.getElementById('employeeId').value = '';
     document.getElementById('employeeModalTitle').textContent = 'Add User';
+
+    if (typeof defaultMaintainerId !== 'undefined' && defaultMaintainerId !== null) {
+        const maintainerSelect = document.getElementById('empMainterId');
+        if (maintainerSelect) {
+            maintainerSelect.value = defaultMaintainerId;
+        }
+    }
 
     // Reset password visibility state
     const passwordInput = document.getElementById('password');
@@ -493,7 +498,15 @@ function viewEmployee(id) {
                 document.getElementById('viewDOJ').textContent = emp.dateOfJoining ? formatDate(emp.dateOfJoining) : '-';
                 document.getElementById('viewQualification').textContent = emp.qualification || '-';
                 document.getElementById('viewMaintainer').textContent = maintainerText;
-                document.getElementById('viewBranch').textContent = emp.branch === '0' ? 'Ahmedabad' : (emp.branch || '-');
+                let branchText = emp.branch || '-';
+                const branchSelect = document.getElementById('branch');
+                if (emp.branch === '0') {
+                    branchText = 'Ahmedabad';
+                } else if (branchSelect && emp.branch) {
+                    const bOption = branchSelect.querySelector(`option[value="${emp.branch}"]`);
+                    if (bOption) branchText = bOption.textContent.trim();
+                }
+                document.getElementById('viewBranch').textContent = branchText;
 
                 // Experience
                 const exp = calculateExperience(emp.dateOfJoining, emp.previousExperience);

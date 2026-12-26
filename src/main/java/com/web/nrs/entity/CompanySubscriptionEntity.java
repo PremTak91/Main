@@ -29,6 +29,15 @@ public class CompanySubscriptionEntity {
     @Column(name = "end_date", nullable = false)
     private LocalDate endDate;
 
+    @Column(name = "amount", precision = 12, scale = 2)
+    private java.math.BigDecimal amount;
+
+    @Column(name = "payment_status")
+    private String paymentStatus;
+
+    @Column(name = "payment_notes")
+    private String paymentNotes;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

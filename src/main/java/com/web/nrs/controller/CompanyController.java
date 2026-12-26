@@ -1,16 +1,20 @@
 package com.web.nrs.controller;
 
 import com.web.nrs.entity.CompanyEntity;
+import com.web.nrs.repository.CompanyRepository;
+import com.web.nrs.service.CloudinaryStorageService;
+import com.web.nrs.service.CompanyModuleService;
 import com.web.nrs.service.CompanyService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Map;
-
-import java.util.List;
-import com.web.nrs.repository.CompanyRepository;
+import java.time.LocalDate;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/companies")
@@ -23,7 +27,10 @@ public class CompanyController {
     private CompanyRepository companyRepository;
 
     @Autowired
-    private com.web.nrs.service.CompanyModuleService companyModuleService;
+    private CompanyModuleService companyModuleService;
+
+    @Autowired
+    private CloudinaryStorageService cloudinaryStorageService;
 
     @GetMapping
     @PreAuthorize("hasRole('SUPERADMIN')")
@@ -34,9 +41,11 @@ public class CompanyController {
         return companyRepository.findByDeletedFalse();
     }
 
-    // SuperAdmin only
-    @Autowired
-    private com.web.nrs.service.CloudinaryStorageService cloudinaryStorageService;
+    @GetMapping("/summary")
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    public ResponseEntity<?> getCompanySummaries(@RequestParam(required = false, defaultValue = "false") boolean includeDeleted) {
+        return ResponseEntity.ok(companyService.getCompanySummaries(includeDeleted));
+    }
 
     @PostMapping
     @PreAuthorize("hasRole('SUPERADMIN')")
@@ -49,8 +58,12 @@ public class CompanyController {
             return ResponseEntity.badRequest().body("Name, adminEmail, and adminPassword are required");
         }
 
-        CompanyEntity company = companyService.createCompany(request);
-        return ResponseEntity.ok(company);
+        try {
+            CompanyEntity company = companyService.createCompany(request);
+            return ResponseEntity.ok(company);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Failed to create company: " + e.getMessage());
+        }
     }
 
     @PutMapping("/{id}")
@@ -62,14 +75,14 @@ public class CompanyController {
 
     @PostMapping("/{id}/logo")
     @PreAuthorize("hasRole('SUPERADMIN')")
-    public ResponseEntity<?> uploadLogo(@PathVariable Long id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+    public ResponseEntity<?> uploadLogo(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         try {
             String objectKey = cloudinaryStorageService.compressAndUploadImage("company_logos", file);
             String logoUrl = cloudinaryStorageService.generateUrl(objectKey);
-            java.util.Map<String, String> map = new java.util.HashMap<>();
+            Map<String, String> map = new HashMap<>();
             map.put("logo", logoUrl);
             companyService.updateCompany(id, map);
-            return ResponseEntity.ok(java.util.Map.of("logoUrl", logoUrl));
+            return ResponseEntity.ok(Map.of("logoUrl", logoUrl));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Failed to upload logo: " + e.getMessage());
         }
@@ -77,14 +90,14 @@ public class CompanyController {
 
     @PostMapping("/{id}/policy")
     @PreAuthorize("hasRole('SUPERADMIN')")
-    public ResponseEntity<?> uploadPolicyDocument(@PathVariable Long id, @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+    public ResponseEntity<?> uploadPolicyDocument(@PathVariable Long id, @RequestParam("file") MultipartFile file) {
         try {
-            java.util.Map<String, String> uploadResult = cloudinaryStorageService.uploadDocument("company_policies", file);
+            Map<String, String> uploadResult = cloudinaryStorageService.uploadDocument("company_policies", file);
             String policyUrl = uploadResult.get("url");
-            java.util.Map<String, String> map = new java.util.HashMap<>();
+            Map<String, String> map = new HashMap<>();
             map.put("policyDoc", policyUrl);
             companyService.updateCompany(id, map);
-            return ResponseEntity.ok(java.util.Map.of("policyUrl", policyUrl));
+            return ResponseEntity.ok(Map.of("policyUrl", policyUrl));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body("Failed to upload policy document: " + e.getMessage());
         }
@@ -92,25 +105,40 @@ public class CompanyController {
 
     @GetMapping("/{id}/dashboard")
     @PreAuthorize("hasRole('SUPERADMIN')")
-    public ResponseEntity<?> getCompanyDashboard(@PathVariable Long id) {
-        return ResponseEntity.ok(companyService.getCompanyDashboard(id));
+    public ResponseEntity<?> getCompanyDashboard(
+            @PathVariable Long id,
+            @RequestParam(required = false, defaultValue = "ALL") String type,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false, defaultValue = "0") int page,
+            @RequestParam(required = false, defaultValue = "15") int size) {
+        return ResponseEntity.ok(companyService.getCompanyDashboard(id, type, fromDate, toDate, page, size));
     }
 
     @PutMapping("/{id}/subscription")
     @PreAuthorize("hasRole('SUPERADMIN')")
     public ResponseEntity<?> updateSubscription(@PathVariable Long id, @RequestBody Map<String, String> request) {
-        String planExtension = request.get("planExtension");
-        String customEndDate = request.get("customEndDate");
-        String status = request.get("status");
-        
-        companyService.updateSubscription(id, planExtension, customEndDate, status);
-        return ResponseEntity.ok().build();
+        try {
+            companyService.updateSubscription(id, request);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @PutMapping("/{id}/modules")
     @PreAuthorize("hasRole('SUPERADMIN')")
     public ResponseEntity<?> updateModules(@PathVariable Long id, @RequestBody Map<String, Boolean> moduleUpdates) {
         companyModuleService.updateModules(id, moduleUpdates);
+        List<String> enabled = moduleUpdates.entrySet().stream()
+                .filter(e -> Boolean.TRUE.equals(e.getValue()))
+                .map(Map.Entry::getKey).sorted().collect(Collectors.toList());
+        List<String> disabled = moduleUpdates.entrySet().stream()
+                .filter(e -> Boolean.FALSE.equals(e.getValue()))
+                .map(Map.Entry::getKey).sorted().collect(Collectors.toList());
+        companyService.logAudit(id, "MODULES_UPDATED",
+                "Enabled: " + (enabled.isEmpty() ? "none" : String.join(", ", enabled)) +
+                        " | Disabled: " + (disabled.isEmpty() ? "none" : String.join(", ", disabled)));
         return ResponseEntity.ok().build();
     }
 
@@ -120,6 +148,20 @@ public class CompanyController {
         String status = request.get("status");
         companyService.updateCompany(id, null, status);
         return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{id}/admins/{adminId}/reset-password")
+    @PreAuthorize("hasRole('SUPERADMIN')")
+    public ResponseEntity<?> resetAdminPassword(
+            @PathVariable Long id,
+            @PathVariable Long adminId,
+            @RequestBody Map<String, String> request) {
+        try {
+            companyService.resetAdminPassword(id, adminId, request.get("newPassword"));
+            return ResponseEntity.ok(Map.of("message", "Admin password reset successfully"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     @DeleteMapping("/{id}")
