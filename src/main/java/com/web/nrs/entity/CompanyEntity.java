@@ -64,6 +64,36 @@ public class CompanyEntity {
     @Column(name = "policy_doc")
     private String policyDoc;
 
+    @Column(name = "company_code")
+    private String companyCode;
+
+    @Column(name = "gst_number")
+    private String gstNumber;
+
+    @Column(name = "pan_number")
+    private String panNumber;
+
+    @Column
+    private String city;
+
+    @Column
+    private String state;
+
+    @Column
+    private String pincode;
+
+    @Column(name = "support_email")
+    private String supportEmail;
+
+    @Column(name = "support_phone")
+    private String supportPhone;
+
+    @Column(name = "default_branch")
+    private String defaultBranch;
+
+    @Column(name = "max_users")
+    private Integer maxUsers;
+
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
 

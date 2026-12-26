@@ -35,9 +35,12 @@ public class RegistrationController {
                 return ResponseEntity.badRequest().body("Email id already available in db");
             }
 
-            employeeService.save(employeeDetails);
-
-            return ResponseEntity.ok("Employee registered successfully");
+            try {
+                employeeService.save(employeeDetails);
+                return ResponseEntity.ok("Employee registered successfully");
+            } catch (RuntimeException ex) {
+                return ResponseEntity.badRequest().body(ex.getMessage());
+            }
         });
     }
 

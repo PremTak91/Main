@@ -24,6 +24,12 @@ public interface EmployeeService {
     List<RoleEntity> getAllRoles();
 
     List<DesignationEntity> getAllDesignation();
+    void ensureDefaultDesignations(Long companyId);
+    void ensureDefaultHolidays(Long companyId);
+    void ensureDefaultBranch(Long companyId, String branchName);
+    java.util.List<java.util.Map<String, Object>> getBranchesForCurrentCompany();
+    Long ensureRootAdminEmployee(Long companyId);
+    Long ensureRootAdminEmployee(Long companyId, String adminFirstName, String adminLastName, String adminPhone);
     Optional<EmployeeEntity> getEmployeeByEmailId(String emailId);
 
     EmployeeDTO getProfileDetailsByEmailId(String emailId);

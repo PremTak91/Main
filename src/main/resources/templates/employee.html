@@ -308,8 +308,9 @@
                             <div class="col-md-6">
                                 <label for="empMainterId" class="form-label">Employee Maintner</label>
                                 <select class="form-select" id="empMainterId">
-                                    <option selected value="">Select</option>
+                                    <option th:selected="${defaultMaintainerId == null}" value="">Select</option>
                                     <option th:each="mainter : ${maintainers}" th:value="${mainter.id}"
+                                        th:selected="${defaultMaintainerId != null && defaultMaintainerId.equals(mainter.id)}"
                                         th:text="${mainter.name}">Maintainer Name</option>
                                 </select>
                             </div>
@@ -317,7 +318,7 @@
                                 <label for="branch" class="form-label">Branch</label>
                                 <select class="form-select" id="branch">
                                     <option selected disabled value="">Select</option>
-                                    <option value="0">Ahmedabad</option>
+                                    <option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchname}">Branch</option>
                                 </select>
                             </div>
                         </div>
@@ -431,6 +432,7 @@
         const currentSortBy = /*[[${sortBy}]]*/ 'id';
         const currentSortDir = /*[[${sortDir}]]*/ 'asc';
         const currentPageSize = /*[[${pageSize}]]*/ 10;
+        const defaultMaintainerId = /*[[${defaultMaintainerId}]]*/ null;
         /*]]>*/
     </script>
 </body>

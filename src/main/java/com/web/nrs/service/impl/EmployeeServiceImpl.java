@@ -107,6 +107,29 @@ public class EmployeeServiceImpl implements EmployeeService {
         Long currentTenant = com.web.nrs.config.TenantContext.getCurrentTenant();
         long companyId = (currentTenant != null && currentTenant > 0L) ? currentTenant : 1L;
 
+        // Enforce company seat limit (max_users) if configured
+        List<java.util.Map<String, Object>> companyRows = jdbcTemplate.queryForList(
+                "SELECT company_code, max_users FROM companies WHERE id = ? LIMIT 1",
+                companyId
+        );
+        String companyPrefix = "NRS";
+        if (!companyRows.isEmpty()) {
+            Object codeObj = companyRows.get(0).get("company_code");
+            if (codeObj != null && !String.valueOf(codeObj).trim().isEmpty()) {
+                companyPrefix = String.valueOf(codeObj).trim().toUpperCase();
+            }
+            Object maxUsersObj = companyRows.get(0).get("max_users");
+            if (maxUsersObj instanceof Number) {
+                int maxUsers = ((Number) maxUsersObj).intValue();
+                if (maxUsers > 0) {
+                    long currentUsers = loginRepository.countByCompanyId(companyId);
+                    if (currentUsers >= maxUsers) {
+                        throw new RuntimeException("User seat limit reached (" + currentUsers + "/" + maxUsers + "). Please contact administrator to upgrade the plan.");
+                    }
+                }
+            }
+        }
+
         // 1️⃣ Save Employee
         EmployeeEntity employee = new EmployeeEntity();
 
@@ -117,7 +140,14 @@ public class EmployeeServiceImpl implements EmployeeService {
         employee.setPhoneNo(employeeDetails.getPhoneNumber());
         employee.setDesignationId(employeeDetails.getDesignationId());
         employee.setDateOfJoining(employeeDetails.getDateOfJoining());
-        employee.setEmpMainterId(employeeDetails.getEmpMainterId());
+        Long maintainerId = employeeDetails.getEmpMainterId();
+        if (maintainerId == null) {
+            long existingCount = employeeRepository.countByCompanyId(companyId);
+            if (existingCount <= 1) {
+                maintainerId = ensureRootAdminEmployee(companyId);
+            }
+        }
+        employee.setEmpMainterId(maintainerId);
         employee.setBranch(employeeDetails.getBranch());
         employee.setEmpStatus(1);
         employee.setAuditTimeStamp(LocalDateTime.now());
@@ -144,7 +174,7 @@ public class EmployeeServiceImpl implements EmployeeService {
         LoginEntity login = new LoginEntity();
         login.setId(employee.getId());
         login.setUsername(employeeDetails.getEmail());
-        login.setCustomId("NRS-" + employee.getId());
+        login.setCustomId(companyPrefix + "-" + employee.getId());
         login.setCompanyId(companyId);
         login.setPassword(passwordEncoder.encode(employeeDetails.getPassword()));
 
@@ -175,8 +205,256 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
+    @Transactional
     public List<DesignationEntity> getAllDesignation() {
-        return designationRepository.findAll();
+        List<DesignationEntity> designations = designationRepository.findAll();
+        if (designations.isEmpty()) {
+            Long currentTenant = com.web.nrs.config.TenantContext.getCurrentTenant();
+            if (currentTenant != null && currentTenant > 0L) {
+                ensureDefaultDesignations(currentTenant);
+                designations = designationRepository.findAll();
+            }
+        }
+        return designations;
+    }
+
+    @Override
+    @Transactional
+    public void ensureDefaultDesignations(Long companyId) {
+        if (companyId == null || companyId <= 0L) {
+            return;
+        }
+
+        Integer existingCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM designation WHERE company_id = ?",
+                Integer.class,
+                companyId
+        );
+        if (existingCount != null && existingCount > 0) {
+            return;
+        }
+
+        List<java.util.Map<String, Object>> templateDesignations = jdbcTemplate.queryForList(
+                "SELECT designation, COALESCE(active, 'Y') AS active FROM designation " +
+                        "WHERE company_id = 1 AND designation IS NOT NULL AND TRIM(designation) <> '' " +
+                        "ORDER BY id ASC"
+        );
+
+        if (templateDesignations.isEmpty()) {
+            templateDesignations = List.of(
+                    java.util.Map.of("designation", "Technician", "active", "Y"),
+                    java.util.Map.of("designation", "Weldar", "active", "Y"),
+                    java.util.Map.of("designation", "sales", "active", "Y")
+            );
+        }
+
+        java.sql.Timestamp now = java.sql.Timestamp.valueOf(LocalDateTime.now());
+        for (java.util.Map<String, Object> row : templateDesignations) {
+            String designationName = String.valueOf(row.get("designation")).trim();
+            String active = row.get("active") != null ? String.valueOf(row.get("active")) : "Y";
+            jdbcTemplate.update(
+                    "INSERT INTO designation (designation, active, audituserid, audittimestamp, company_id) VALUES (?, ?, ?, ?, ?)",
+                    designationName,
+                    active,
+                    0L,
+                    now,
+                    companyId
+            );
+        }
+    }
+
+    @Override
+    @Transactional
+    public void ensureDefaultHolidays(Long companyId) {
+        if (companyId == null || companyId <= 0L || companyId == 1L) {
+            return;
+        }
+        int currentYear = LocalDate.now().getYear();
+        Integer existingCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM holidays WHERE company_id = ? AND year = ?",
+                Integer.class,
+                companyId,
+                currentYear
+        );
+        if (existingCount != null && existingCount > 0) {
+            return;
+        }
+        List<java.util.Map<String, Object>> templateHolidays = jdbcTemplate.queryForList(
+                "SELECT holiday_name, holiday_date, year, day_name, holiday_type, description, COALESCE(is_optional, 0) AS is_optional " +
+                        "FROM holidays WHERE company_id = 1 AND year = ? ORDER BY holiday_date ASC",
+                currentYear
+        );
+        java.sql.Timestamp now = java.sql.Timestamp.valueOf(LocalDateTime.now());
+        for (java.util.Map<String, Object> h : templateHolidays) {
+            jdbcTemplate.update(
+                    "INSERT INTO holidays (holiday_name, holiday_date, year, day_name, holiday_type, description, is_optional, created_at, company_id) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    h.get("holiday_name"),
+                    h.get("holiday_date"),
+                    h.get("year"),
+                    h.get("day_name"),
+                    h.get("holiday_type"),
+                    h.get("description"),
+                    h.get("is_optional"),
+                    now,
+                    companyId
+            );
+        }
+    }
+
+    @Override
+    @Transactional
+    public void ensureDefaultBranch(Long companyId, String branchName) {
+        if (companyId == null || companyId <= 0L) {
+            return;
+        }
+        Integer existingCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM branchmaster WHERE company_id = ?",
+                Integer.class,
+                companyId
+        );
+        if (existingCount != null && existingCount > 0) {
+            return;
+        }
+        String name = (branchName != null && !branchName.trim().isEmpty()) ? branchName.trim() : "Head Office";
+        jdbcTemplate.update(
+                "INSERT INTO branchmaster (branchname, active, audituserid, audittimestamp, company_id) VALUES (?, 'Y', 0, ?, ?)",
+                name,
+                java.sql.Timestamp.valueOf(LocalDateTime.now()),
+                companyId
+        );
+    }
+
+    @Override
+    @Transactional
+    public List<java.util.Map<String, Object>> getBranchesForCurrentCompany() {
+        Long currentTenant = com.web.nrs.config.TenantContext.getCurrentTenant();
+        long companyId = (currentTenant != null && currentTenant > 0L) ? currentTenant : 1L;
+        List<java.util.Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT id, branchname FROM branchmaster WHERE company_id = ? AND (active IS NULL OR active <> 'N') ORDER BY id ASC",
+                companyId
+        );
+        if (rows.isEmpty()) {
+            List<String> defBranches = jdbcTemplate.queryForList(
+                    "SELECT COALESCE(NULLIF(TRIM(default_branch), ''), NULLIF(TRIM(city), ''), 'Head Office') FROM companies WHERE id = ? LIMIT 1",
+                    String.class,
+                    companyId
+            );
+            String fallbackName = (!defBranches.isEmpty() && defBranches.get(0) != null) ? defBranches.get(0) : "Head Office";
+            ensureDefaultBranch(companyId, fallbackName);
+            rows = jdbcTemplate.queryForList(
+                    "SELECT id, branchname FROM branchmaster WHERE company_id = ? AND (active IS NULL OR active <> 'N') ORDER BY id ASC",
+                    companyId
+            );
+        }
+        return rows;
+    }
+
+    @Override
+    @Transactional
+    public Long ensureRootAdminEmployee(Long companyId) {
+        return ensureRootAdminEmployee(companyId, null, null, null);
+    }
+
+    @Override
+    @Transactional
+    public Long ensureRootAdminEmployee(Long companyId, String adminFirstName, String adminLastName, String adminPhone) {
+        if (companyId == null || companyId <= 0L) {
+            return null;
+        }
+
+        List<java.util.Map<String, Object>> adminLogins = jdbcTemplate.queryForList(
+                "SELECT ul.id, ul.username FROM user_login ul " +
+                        "INNER JOIN user_roles ur ON ur.user_id = ul.id " +
+                        "INNER JOIN roles r ON r.id = ur.role_id " +
+                        "WHERE ul.company_id = ? AND r.role_id = 'ADMIN' " +
+                        "ORDER BY ul.id ASC LIMIT 1",
+                companyId
+        );
+        if (adminLogins.isEmpty()) {
+            return null;
+        }
+
+        Long adminLoginId = ((Number) adminLogins.get(0).get("id")).longValue();
+        String adminEmail = String.valueOf(adminLogins.get(0).get("username"));
+
+        List<Long> existingEmpIds = jdbcTemplate.queryForList(
+                "SELECT id FROM employeeinfo WHERE company_id = ? AND LOWER(email) = LOWER(?) ORDER BY id ASC LIMIT 1",
+                Long.class,
+                companyId,
+                adminEmail
+        );
+        if (!existingEmpIds.isEmpty()) {
+            return existingEmpIds.get(0);
+        }
+
+        String firstName;
+        String lastName;
+        if (adminFirstName != null && !adminFirstName.trim().isEmpty()) {
+            firstName = adminFirstName.trim();
+            lastName = adminLastName != null ? adminLastName.trim() : "";
+        } else {
+            List<String> companyNames = jdbcTemplate.queryForList(
+                    "SELECT name FROM companies WHERE id = ? LIMIT 1",
+                    String.class,
+                    companyId
+            );
+            String companyName = (!companyNames.isEmpty() && companyNames.get(0) != null)
+                    ? companyNames.get(0).trim()
+                    : "";
+            firstName = !companyName.isEmpty()
+                    ? companyName
+                    : (adminEmail.contains("@") ? adminEmail.substring(0, adminEmail.indexOf('@')) : "Admin");
+            lastName = "Admin".equalsIgnoreCase(firstName) ? "" : "Admin";
+        }
+        String phone = (adminPhone != null && !adminPhone.trim().isEmpty()) ? adminPhone.trim() : null;
+
+        java.sql.Date today = java.sql.Date.valueOf(LocalDate.now());
+        java.sql.Timestamp now = java.sql.Timestamp.valueOf(LocalDateTime.now());
+
+        Integer idTakenCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM employeeinfo WHERE id = ?",
+                Integer.class,
+                adminLoginId
+        );
+
+        if (idTakenCount == null || idTakenCount == 0) {
+            jdbcTemplate.update(
+                    "INSERT INTO employeeinfo (id, firstName, lastName, email, phoneno, empStatus, dateOfJoining, auditTimeStamp, company_id) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    adminLoginId,
+                    firstName,
+                    lastName,
+                    adminEmail,
+                    phone,
+                    1,
+                    today,
+                    now,
+                    companyId
+            );
+            return adminLoginId;
+        }
+
+        org.springframework.jdbc.support.KeyHolder keyHolder = new org.springframework.jdbc.support.GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            java.sql.PreparedStatement ps = connection.prepareStatement(
+                    "INSERT INTO employeeinfo (firstName, lastName, email, phoneno, empStatus, dateOfJoining, auditTimeStamp, company_id) " +
+                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    java.sql.Statement.RETURN_GENERATED_KEYS
+            );
+            ps.setString(1, firstName);
+            ps.setString(2, lastName);
+            ps.setString(3, adminEmail);
+            ps.setString(4, phone);
+            ps.setInt(5, 1);
+            ps.setDate(6, today);
+            ps.setTimestamp(7, now);
+            ps.setLong(8, companyId);
+            return ps;
+        }, keyHolder);
+
+        Number generatedId = keyHolder.getKey();
+        return generatedId != null ? generatedId.longValue() : null;
     }
 
     @Override

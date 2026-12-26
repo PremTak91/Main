@@ -10,5 +10,6 @@ import java.util.Optional;
 public interface LoginRepository extends JpaRepository<LoginEntity, Long> {
     Optional<LoginEntity> findByUsername(String username);
     long countByCompanyId(Long companyId);
+    java.util.List<LoginEntity> findByCompanyId(Long companyId);
     java.util.List<LoginEntity> findTop5ByCompanyIdOrderByLoginTimeDesc(Long companyId);
 }

@@ -14,15 +14,16 @@
     <style>
         .stat-card {
             border-left: 4px solid #0d6efd;
-            border-radius: .25rem;
-            box-shadow: 0 .125rem .25rem rgba(0,0,0,.075);
+            border-radius: .3rem;
+            box-shadow: 0 .125rem .25rem rgba(0,0,0,.07);
             background: #fff;
-            padding: 1.25rem;
-            margin-bottom: 1rem;
+            padding: 1.15rem;
         }
-        .stat-card h3 { font-size: 2rem; font-weight: 700; margin-bottom: 0; }
-        .stat-card p { color: #6c757d; font-size: .875rem; font-weight: 600; text-transform: uppercase; margin-bottom: 0; margin-top: .5rem; }
-        .stat-icon { font-size: 2rem; color: #dee2e6; float: right; }
+        .stat-card h3 { font-size: 1.85rem; font-weight: 700; margin-bottom: 0; }
+        .stat-card p { color: #6c757d; font-size: .8rem; font-weight: 600; text-transform: uppercase; margin-bottom: 0; margin-top: .35rem; }
+        .stat-sub { font-size: .78rem; color: #6c757d; margin-top: .25rem; }
+        .stat-icon { font-size: 1.8rem; color: #dee2e6; float: right; }
+        .checklist-item { font-size: .85rem; }
     </style>
     <th:block th:replace="~{fragments/commonUI :: pwaHead}"></th:block>
 </head>
@@ -36,32 +37,47 @@
             <div th:replace="fragments/header :: headerPart"> </div>
 
             <main class="main-content-area flex-grow-1 p-4">
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
                     <div>
                         <a href="/NRS/companies" class="btn btn-sm btn-outline-secondary mb-2">
                             <i class="fas fa-arrow-left"></i> Back to Companies
                         </a>
-                        <h3 class="mb-0" id="dashboardTitle">Company 360 Dashboard</h3>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h3 class="mb-0" id="dashboardTitle">Company 360 Dashboard</h3>
+                            <span id="dormantAlertBadge" class="badge bg-secondary d-none"><i class="fas fa-moon me-1"></i>Dormant</span>
+                        </div>
                     </div>
                     <div>
                         <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#editCompanyModal">
                             <i class="fas fa-edit"></i> Edit
                         </button>
-                        <button class="btn ms-2" id="toggleStatusBtn" onclick="confirmToggleStatus()">
-                            <!-- Populated via JS -->
-                        </button>
-                        <button class="btn ms-2" id="deleteCompanyBtn" onclick="confirmDeleteCompany()">
-                            <!-- Populated via JS -->
-                        </button>
+                        <button class="btn ms-2" id="toggleStatusBtn" onclick="confirmToggleStatus()"></button>
+                        <button class="btn ms-2" id="deleteCompanyBtn" onclick="confirmDeleteCompany()"></button>
                     </div>
                 </div>
 
-                <div class="row mb-4">
+                <!-- Onboarding / Setup Checklist -->
+                <div class="card mb-4">
+                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-tasks text-success me-2"></i>Onboarding &amp; Setup Checklist</span>
+                        <span class="small fw-semibold" id="setupSummaryText">0 / 0 completed (0%)</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="progress mb-3" style="height: 8px;">
+                            <div class="progress-bar bg-success" id="setupProgressBar" style="width: 0%;"></div>
+                        </div>
+                        <div class="row g-2" id="setupChecklistContainer">
+                            <div class="col-12 text-muted small">Loading checklist...</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-4 g-3">
                     <!-- Company Profile Info -->
-                    <div class="col-md-7 mb-3">
+                    <div class="col-lg-7">
                         <div class="card h-100">
                             <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                                <span><i class="fas fa-building text-primary me-2"></i>Company & Branding Profile</span>
+                                <span><i class="fas fa-building text-primary me-2"></i>Company &amp; Branding Profile</span>
                                 <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#editCompanyModal">
                                     <i class="fas fa-edit me-1"></i> Edit Details
                                 </button>
@@ -76,6 +92,7 @@
                                         <div class="text-muted small" id="infoTagline"></div>
                                         <div class="mt-1">
                                             <span class="badge bg-secondary me-1" id="infoIdBadge">ID: -</span>
+                                            <span class="badge bg-light text-dark border me-1" id="infoCodeBadge">Code: -</span>
                                             <span id="infoStatusBadge"></span>
                                         </div>
                                     </div>
@@ -90,10 +107,34 @@
                                         <span class="fw-semibold" id="infoEmail">-</span>
                                     </div>
                                     <div class="col-sm-6">
+                                        <span class="text-muted d-block">Support Contact:</span>
+                                        <span class="fw-semibold" id="infoSupport">-</span>
+                                    </div>
+                                    <div class="col-sm-6">
                                         <span class="text-muted d-block">Official Website:</span>
                                         <span class="fw-semibold" id="infoWebsite">-</span>
                                     </div>
+                                    <div class="col-sm-4">
+                                        <span class="text-muted d-block">GST Number:</span>
+                                        <span class="fw-semibold" id="infoGst">-</span>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <span class="text-muted d-block">PAN Number:</span>
+                                        <span class="fw-semibold" id="infoPan">-</span>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <span class="text-muted d-block">Default Branch:</span>
+                                        <span class="fw-semibold" id="infoDefaultBranch">-</span>
+                                    </div>
                                     <div class="col-sm-6">
+                                        <span class="text-muted d-block">Location (City / State / PIN):</span>
+                                        <span class="fw-semibold" id="infoLocation">-</span>
+                                    </div>
+                                    <div class="col-sm-3">
+                                        <span class="text-muted d-block">Seat Limit:</span>
+                                        <span class="fw-semibold" id="infoMaxUsers">Unlimited</span>
+                                    </div>
+                                    <div class="col-sm-3">
                                         <span class="text-muted d-block">Created Date:</span>
                                         <span class="fw-semibold" id="infoCreatedAt">-</span>
                                     </div>
@@ -118,59 +159,79 @@
                         </div>
                     </div>
 
-                    <!-- Primary Admin Info -->
-                    <div class="col-md-5 mb-3">
+                    <!-- Admins & Access -->
+                    <div class="col-lg-5">
                         <div class="card h-100">
-                            <div class="card-header bg-white fw-bold">Primary Admin User</div>
+                            <div class="card-header bg-white fw-bold">
+                                <i class="fas fa-user-shield text-primary me-2"></i>Company Admins &amp; Access
+                            </div>
                             <div class="card-body" id="adminInfoBody">
-                                <!-- Populated via JS -->
+                                <p class="text-muted small mb-0">Loading admins...</p>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Subscription Info -->
-                <div class="row mb-4">
-                    <div class="col-md-7">
+                <!-- Subscription Info & Modules -->
+                <div class="row mb-4 g-3">
+                    <div class="col-lg-7">
                         <div class="card h-100">
                             <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                                Subscription Plan
+                                <span><i class="fas fa-calendar-check text-primary me-2"></i>Subscription Plan &amp; Billing</span>
                                 <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#extendPlanModal">
-                                    <i class="fas fa-calendar-plus"></i> Extend Plan
+                                    <i class="fas fa-calendar-plus"></i> Update / Extend Plan
                                 </button>
                             </div>
                             <div class="card-body">
-                                <div class="row text-center">
-                                    <div class="col-md-3 col-6 mb-3">
+                                <div class="row text-center g-2">
+                                    <div class="col-md-3 col-6">
                                         <div class="text-muted small text-uppercase">Plan</div>
-                                        <div class="fw-bold fs-5" id="subPlan">Loading...</div>
+                                        <div class="fw-bold fs-6" id="subPlan">Loading...</div>
                                     </div>
-                                    <div class="col-md-3 col-6 mb-3">
+                                    <div class="col-md-3 col-6">
                                         <div class="text-muted small text-uppercase">Status</div>
-                                        <div id="subStatus">Loading...</div>
+                                        <div id="subStatus">-</div>
                                     </div>
-                                    <div class="col-md-3 col-6 mb-3">
+                                    <div class="col-md-3 col-6">
                                         <div class="text-muted small text-uppercase">Start Date</div>
-                                        <div class="fw-bold fs-5" id="subStart">Loading...</div>
+                                        <div class="fw-bold" id="subStart">-</div>
                                     </div>
-                                    <div class="col-md-3 col-6 mb-3">
+                                    <div class="col-md-3 col-6">
                                         <div class="text-muted small text-uppercase">Expiry Date</div>
-                                        <div class="fw-bold fs-5" id="subEnd">Loading...</div>
+                                        <div class="fw-bold" id="subEnd">-</div>
                                     </div>
-                                    <div class="col-md-12 col-12 mt-2">
+                                    <div class="col-md-4 col-4 mt-3">
                                         <div class="text-muted small text-uppercase">Days Remaining</div>
-                                        <div class="fw-bold fs-3 text-primary" id="subDays">0</div>
+                                        <div class="fw-bold fs-4 text-primary" id="subDays">0</div>
+                                    </div>
+                                    <div class="col-md-4 col-4 mt-3">
+                                        <div class="text-muted small text-uppercase">Payment Status</div>
+                                        <div id="subPaymentStatus" class="mt-1">-</div>
+                                    </div>
+                                    <div class="col-md-4 col-4 mt-3">
+                                        <div class="text-muted small text-uppercase">Amount</div>
+                                        <div class="fw-bold fs-5" id="subAmount">-</div>
                                     </div>
                                 </div>
+                                <div id="seatUsageWrap" class="mt-3 pt-2 border-top d-none">
+                                    <div class="d-flex justify-content-between small mb-1">
+                                        <span class="fw-semibold">Seat Usage</span>
+                                        <span id="seatUsageText">0 / 0</span>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar" id="seatUsageBar" style="width: 0%;"></div>
+                                    </div>
+                                </div>
+                                <div class="mt-2 small text-muted" id="subPaymentNotes"></div>
                             </div>
                         </div>
                     </div>
 
                     <!-- Module Management -->
-                    <div class="col-md-5">
+                    <div class="col-lg-5">
                         <div class="card h-100">
                             <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                                Manage Modules
+                                <span><i class="fas fa-cubes text-primary me-2"></i>Manage Modules</span>
                                 <button class="btn btn-sm btn-primary" onclick="submitModules()">Save Modules</button>
                             </div>
                             <div class="card-body p-0">
@@ -183,20 +244,22 @@
                 </div>
 
                 <!-- Company Health Overview -->
-                <h5 class="mb-3 fw-bold text-secondary"><i class="fas fa-heartbeat text-danger me-2"></i>Company Health & Metrics</h5>
+                <h5 class="mb-3 fw-bold text-secondary"><i class="fas fa-heartbeat text-danger me-2"></i>Company Health &amp; Metrics</h5>
                 <div class="row g-3 mb-4">
                     <div class="col-md-3 col-sm-6">
                         <div class="stat-card border-primary h-100">
                             <i class="fas fa-users stat-icon text-primary"></i>
                             <h3 id="statTotalEmployees">0</h3>
-                            <p>Total Employees</p>
+                            <p>Employees</p>
+                            <div class="stat-sub" id="statEmployeeBreakdown">0 active / 0 inactive</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-sm-6">
                         <div class="stat-card border-success h-100">
                             <i class="fas fa-user-check stat-icon text-success"></i>
                             <h3 id="statActiveUsers">0</h3>
-                            <p>Active Users</p>
+                            <p>Active User Logins</p>
+                            <div class="stat-sub" id="statAttendanceToday">0 punched in today</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-sm-6">
@@ -204,52 +267,72 @@
                             <i class="fas fa-map-marked-alt stat-icon text-warning"></i>
                             <h3 id="statSolarSites">0</h3>
                             <p>Solar Sites</p>
+                            <div class="stat-sub" id="statSiteBreakdown">-</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-sm-6">
-                        <div class="stat-card border-secondary h-100">
-                            <i class="fas fa-calendar-times stat-icon text-secondary"></i>
-                            <h3 id="statPendingLeaves">0</h3>
-                            <p>Pending Leaves</p>
+                        <div class="stat-card border-primary h-100">
+                            <i class="fas fa-headset stat-icon text-primary"></i>
+                            <h3 id="statInquiries">0</h3>
+                            <p>Inquiries</p>
+                            <div class="stat-sub"><span id="statInquiriesThisMonth" class="fw-bold text-primary">0</span> this month</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-sm-6">
                         <div class="stat-card border-info h-100">
                             <i class="fas fa-file-invoice stat-icon text-info"></i>
                             <h3 id="statQuotations">0</h3>
-                            <p>Quotations (<span id="statQuotationsThisMonth" class="text-primary fw-bold">0</span> this mo)</p>
+                            <p>Quotations</p>
+                            <div class="stat-sub"><span id="statQuotationsThisMonth" class="fw-bold text-info">0</span> this mo &middot; <span id="statQuotationsAmount">&#8377;0</span></div>
                         </div>
                     </div>
                     <div class="col-md-3 col-sm-6">
                         <div class="stat-card border-danger h-100">
                             <i class="fas fa-money-bill-wave stat-icon text-danger"></i>
                             <h3 id="statExpenses">0</h3>
-                            <p>Expenses (<span id="statExpensesThisMonth" class="text-danger fw-bold">0</span> this mo)</p>
+                            <p>Expenses</p>
+                            <div class="stat-sub"><span id="statExpensesThisMonth" class="fw-bold text-danger">0</span> this mo &middot; <span id="statExpensesAmount">&#8377;0</span></div>
                         </div>
                     </div>
                     <div class="col-md-3 col-sm-6">
-                        <div class="stat-card border-info h-100">
-                            <i class="fas fa-sign-in-alt stat-icon text-info"></i>
-                            <h5 class="fw-bold mt-2" id="statLastLogin" style="font-size: 1rem;">Never</h5>
-                            <p>Last Login</p>
+                        <div class="stat-card border-secondary h-100">
+                            <i class="fas fa-clipboard-check stat-icon text-secondary"></i>
+                            <h3 id="statPendingApprovals">0</h3>
+                            <p>Pending Approvals</p>
+                            <div class="stat-sub" id="statApprovalBreakdown">0 leaves / 0 timesheets</div>
                         </div>
                     </div>
                     <div class="col-md-3 col-sm-6">
                         <div class="stat-card border-dark h-100">
                             <i class="fas fa-history stat-icon text-dark"></i>
-                            <h5 class="fw-bold mt-2" id="statLastActivity" style="font-size: 1rem;">None</h5>
-                            <p>Last Activity</p>
+                            <h6 class="fw-bold mt-1 mb-0" id="statLastLogin">Never</h6>
+                            <p class="mt-1 mb-1">Last Login</p>
+                            <div class="stat-sub">Activity: <span id="statLastActivity">None</span></div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Recent Activity Monitoring -->
+                <!-- Recent Activity Monitoring (Filterable & Paginated) -->
                 <div class="card mb-4">
-                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
-                        <div>
-                            <i class="fas fa-chart-line text-primary me-2"></i>Recent Activity
+                    <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div><i class="fas fa-chart-line text-primary me-2"></i>Recent Activity</div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <select class="form-select form-select-sm" id="actTypeFilter" style="width: auto;">
+                                <option value="ALL">All Types</option>
+                                <option value="LOGIN">Logins</option>
+                                <option value="EMPLOYEE">Employees</option>
+                                <option value="INQUIRY">Inquiries</option>
+                                <option value="QUOTATION">Quotations</option>
+                                <option value="SOLAR_SITE">Solar Sites</option>
+                                <option value="EXPENSE">Expenses</option>
+                                <option value="LEAVE">Leaves</option>
+                                <option value="ADMIN_AUDIT">Admin Audit</option>
+                            </select>
+                            <input type="date" class="form-control form-control-sm" id="actFromDate" style="width: auto;">
+                            <input type="date" class="form-control form-control-sm" id="actToDate" style="width: auto;">
+                            <button class="btn btn-sm btn-primary" onclick="loadCompanyDashboard(0)">Filter</button>
+                            <button class="btn btn-sm btn-outline-secondary" onclick="resetActivityFilters()">Reset</button>
                         </div>
-                        <span class="badge bg-light text-dark border">Real-Time Tenant Audit</span>
                     </div>
                     <div class="card-body p-0">
                         <div class="table-responsive">
@@ -258,15 +341,73 @@
                                     <tr>
                                         <th style="width: 140px;">Type</th>
                                         <th>Activity Description</th>
-                                        <th style="width: 200px;">Timestamp</th>
+                                        <th style="width: 185px;">Timestamp</th>
                                     </tr>
                                 </thead>
                                 <tbody id="activityTableBody">
-                                    <tr>
-                                        <td colspan="3" class="text-center text-muted py-3">Loading recent activities...</td>
-                                    </tr>
+                                    <tr><td colspan="3" class="text-center text-muted py-3">Loading recent activities...</td></tr>
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-white d-flex justify-content-between align-items-center py-2">
+                        <span class="small text-muted" id="activityPageInfo">0 items</span>
+                        <div>
+                            <button class="btn btn-sm btn-outline-secondary me-1" id="actPrevBtn" onclick="changeActivityPage(-1)">Previous</button>
+                            <button class="btn btn-sm btn-outline-secondary" id="actNextBtn" onclick="changeActivityPage(1)">Next</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Renewal History & SuperAdmin Audit Log -->
+                <div class="row g-3 mb-4">
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-white fw-bold">
+                                <i class="fas fa-receipt text-success me-2"></i>Subscription Renewal History
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>Date</th>
+                                                <th>Plan</th>
+                                                <th>Expiry</th>
+                                                <th>Payment</th>
+                                                <th>By</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="subHistoryBody">
+                                            <tr><td colspan="5" class="text-center text-muted py-3">No history yet.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header bg-white fw-bold">
+                                <i class="fas fa-shield-alt text-dark me-2"></i>SuperAdmin Audit Log
+                            </div>
+                            <div class="card-body p-0">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle mb-0">
+                                        <thead class="table-light">
+                                            <tr>
+                                                <th>When</th>
+                                                <th>Action</th>
+                                                <th>Summary</th>
+                                                <th>By</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="auditLogBody">
+                                            <tr><td colspan="4" class="text-center text-muted py-3">No audit entries yet.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -279,10 +420,10 @@
 
     <!-- Edit Company Modal -->
     <div class="modal fade" id="editCompanyModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-lg">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2 text-primary"></i>Edit Company Profile & Branding</h5>
+                    <h5 class="modal-title fw-bold"><i class="fas fa-edit me-2 text-primary"></i>Edit Company Profile &amp; Branding</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
@@ -290,22 +431,71 @@
                         <!-- Basic Setup -->
                         <div class="card mb-3 border-light bg-light">
                             <div class="card-body">
-                                <h6 class="card-title fw-bold text-primary mb-3"><i class="fas fa-building me-2"></i>Company Identity & Status</h6>
+                                <h6 class="card-title fw-bold text-primary mb-3"><i class="fas fa-building me-2"></i>Company Identity &amp; Status</h6>
                                 <div class="row g-2">
-                                    <div class="col-md-8">
+                                    <div class="col-md-6">
                                         <label class="form-label">Company Name *</label>
-                                        <input type="text" class="form-control" name="editName" id="editName" required>
+                                        <input type="text" class="form-control" id="editName" required>
                                     </div>
-                                    <div class="col-md-4">
+                                    <div class="col-md-3">
+                                        <label class="form-label">Company Code</label>
+                                        <input type="text" class="form-control text-uppercase" id="editCompanyCode" maxlength="10">
+                                    </div>
+                                    <div class="col-md-3">
                                         <label class="form-label">Status *</label>
-                                        <select class="form-select" name="editStatus" id="editStatus">
+                                        <select class="form-select" id="editStatus">
                                             <option value="ACTIVE">ACTIVE</option>
                                             <option value="INACTIVE">INACTIVE</option>
                                         </select>
                                     </div>
-                                    <div class="col-md-12">
+                                    <div class="col-md-6">
                                         <label class="form-label">Company Tagline</label>
-                                        <input type="text" class="form-control" name="editTagline" id="editTagline" placeholder="Your Trusted Solar Partner in Gujarat">
+                                        <input type="text" class="form-control" id="editTagline">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Default Branch</label>
+                                        <input type="text" class="form-control" id="editDefaultBranch">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label">Max Users (Seats)</label>
+                                        <input type="number" min="1" class="form-control" id="editMaxUsers" placeholder="Unlimited">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Compliance & Location -->
+                        <div class="card mb-3 border-light">
+                            <div class="card-body">
+                                <h6 class="card-title fw-bold text-primary mb-3"><i class="fas fa-file-alt me-2"></i>Compliance, Location &amp; Support</h6>
+                                <div class="row g-2">
+                                    <div class="col-md-4">
+                                        <label class="form-label">GST Number</label>
+                                        <input type="text" class="form-control text-uppercase" id="editGstNumber">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">PAN Number</label>
+                                        <input type="text" class="form-control text-uppercase" id="editPanNumber">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label">Pincode</label>
+                                        <input type="text" class="form-control" id="editPincode">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">City</label>
+                                        <input type="text" class="form-control" id="editCity">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">State</label>
+                                        <input type="text" class="form-control" id="editState">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Support Email</label>
+                                        <input type="email" class="form-control" id="editSupportEmail">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Support Phone</label>
+                                        <input type="text" class="form-control" id="editSupportPhone">
                                     </div>
                                 </div>
                             </div>
@@ -318,16 +508,14 @@
                                 <div class="row g-2 align-items-center">
                                     <div class="col-md-8">
                                         <label class="form-label">Logo URL</label>
-                                        <input type="text" class="form-control" name="editLogo" id="editLogo" placeholder="https://res.cloudinary.com/... or /images/logo.png">
+                                        <input type="text" class="form-control" id="editLogo">
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label d-block">&nbsp;</label>
-                                        <div class="input-group">
-                                            <input type="file" class="form-control form-control-sm d-none" id="logoFileInput" accept="image/*" onchange="uploadCompanyLogo()">
-                                            <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="$('#logoFileInput').click()">
-                                                <i class="fas fa-upload me-1"></i> Upload Image
-                                            </button>
-                                        </div>
+                                        <input type="file" class="form-control form-control-sm d-none" id="logoFileInput" accept="image/*" onchange="uploadCompanyLogo()">
+                                        <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="$('#logoFileInput').click()">
+                                            <i class="fas fa-upload me-1"></i> Upload Image
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -340,16 +528,14 @@
                                 <div class="row g-2 align-items-center">
                                     <div class="col-md-8">
                                         <label class="form-label">Policy Document URL</label>
-                                        <input type="text" class="form-control" name="editPolicyDoc" id="editPolicyDoc" placeholder="https://res.cloudinary.com/... or leave blank for default">
+                                        <input type="text" class="form-control" id="editPolicyDoc">
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label d-block">&nbsp;</label>
-                                        <div class="input-group">
-                                            <input type="file" class="form-control form-control-sm d-none" id="policyFileInput" accept="application/pdf" onchange="uploadCompanyPolicy()">
-                                            <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="$('#policyFileInput').click()">
-                                                <i class="fas fa-file-upload me-1"></i> Upload PDF
-                                            </button>
-                                        </div>
+                                        <input type="file" class="form-control form-control-sm d-none" id="policyFileInput" accept="application/pdf" onchange="uploadCompanyPolicy()">
+                                        <button type="button" class="btn btn-sm btn-outline-primary w-100" onclick="$('#policyFileInput').click()">
+                                            <i class="fas fa-file-upload me-1"></i> Upload PDF
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -358,27 +544,27 @@
                         <!-- Branding & Quotation Contacts -->
                         <div class="card mb-3 border-light">
                             <div class="card-body">
-                                <h6 class="card-title fw-bold text-primary mb-3"><i class="fas fa-address-book me-2"></i>Quotation & Official Contact Details</h6>
+                                <h6 class="card-title fw-bold text-primary mb-3"><i class="fas fa-address-book me-2"></i>Quotation &amp; Official Contact Details</h6>
                                 <div class="row g-2">
                                     <div class="col-md-6">
                                         <label class="form-label">Quotation / Contact Number</label>
-                                        <input type="text" class="form-control" name="editPhone" id="editPhone" placeholder="+91-8866389038">
+                                        <input type="text" class="form-control" id="editPhone">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Quotation / Official Email</label>
-                                        <input type="email" class="form-control" name="editEmail" id="editEmail" placeholder="info.nrssolarsolution@gmail.com">
+                                        <input type="email" class="form-control" id="editEmail">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Official Website</label>
-                                        <input type="text" class="form-control" name="editWebsite" id="editWebsite" placeholder="www.nrssolarsolution.com">
+                                        <input type="text" class="form-control" id="editWebsite">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Footer Copyright Text</label>
-                                        <input type="text" class="form-control" name="editCopyrightText" id="editCopyrightText" placeholder="Copyright © 2026 NRS Group. All rights reserved.">
+                                        <input type="text" class="form-control" id="editCopyrightText">
                                     </div>
                                     <div class="col-md-12">
                                         <label class="form-label">Office Address</label>
-                                        <textarea class="form-control" name="editAddress" id="editAddress" rows="2" placeholder="HP petrol pump, Shyam business park, 12, Aslali, Ahmedabad, Gujarat 382427"></textarea>
+                                        <textarea class="form-control" id="editAddress" rows="2"></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -391,23 +577,23 @@
                                 <div class="row g-2">
                                     <div class="col-md-6">
                                         <label class="form-label">Bank Name</label>
-                                        <input type="text" class="form-control" name="editBankName" id="editBankName" placeholder="KALUPUR COMMERCIAL CO-OP BANK LTD">
+                                        <input type="text" class="form-control" id="editBankName">
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Account Name</label>
-                                        <input type="text" class="form-control" name="editAccountName" id="editAccountName" placeholder="NRS SOLAR SOLUTION">
+                                        <input type="text" class="form-control" id="editAccountName">
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label">Account Number</label>
-                                        <input type="text" class="form-control" name="editAccountNo" id="editAccountNo" placeholder="01920102458">
+                                        <input type="text" class="form-control" id="editAccountNo">
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label">IFSC Code</label>
-                                        <input type="text" class="form-control" name="editIfscCode" id="editIfscCode" placeholder="KCCBOISP019">
+                                        <input type="text" class="form-control" id="editIfscCode">
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label">Branch Name</label>
-                                        <input type="text" class="form-control" name="editBranch" id="editBranch" placeholder="ISANPUR AHMEDABAD">
+                                        <input type="text" class="form-control" id="editBranch">
                                     </div>
                                 </div>
                             </div>
@@ -427,15 +613,17 @@
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Update Subscription</h5>
+                    <h5 class="modal-title">Update / Extend Subscription</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <form id="extendPlanForm">
                         <div class="mb-3">
                             <label class="form-label">Plan Extension</label>
-                            <select class="form-select" name="planExtension" id="planExtension" onchange="toggleCustomDate()">
-                                <option value="NONE">No Extension (Update Status Only)</option>
+                            <select class="form-select" id="planExtension" onchange="toggleCustomDate()">
+                                <option value="NONE">No Extension (Update Status/Billing Only)</option>
+                                <option value="Trial 14 Days">Trial 14 Days</option>
+                                <option value="Trial 30 Days">Trial 30 Days</option>
                                 <option value="1 Month">1 Month</option>
                                 <option value="3 Months">3 Months</option>
                                 <option value="6 Months">6 Months</option>
@@ -446,23 +634,71 @@
                         </div>
                         <div class="mb-3 d-none" id="customDateContainer">
                             <label class="form-label">Custom End Date</label>
-                            <input type="date" class="form-control" name="customEndDate" id="customEndDate">
+                            <input type="date" class="form-control" id="customEndDate">
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label">Status</label>
-                            <select class="form-select" name="subStatusSelect" id="subStatusSelect">
-                                <option value="ACTIVE">ACTIVE</option>
-                                <option value="SUSPENDED">SUSPENDED</option>
-                                <option value="EXPIRED">EXPIRED</option>
-                                <option value="EXPIRING_SOON">EXPIRING_SOON</option>
-                            </select>
-                            <small class="text-muted">Extending a plan will automatically set it to ACTIVE.</small>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Status</label>
+                                <select class="form-select" id="subStatusSelect">
+                                    <option value="ACTIVE">ACTIVE</option>
+                                    <option value="SUSPENDED">SUSPENDED</option>
+                                    <option value="EXPIRED">EXPIRED</option>
+                                    <option value="EXPIRING_SOON">EXPIRING_SOON</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Payment Status</label>
+                                <select class="form-select" id="subPayStatusSelect">
+                                    <option value="PAID">PAID</option>
+                                    <option value="PENDING">PENDING</option>
+                                    <option value="TRIAL">TRIAL</option>
+                                    <option value="FREE">FREE</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Amount (&#8377;)</label>
+                                <input type="number" step="0.01" min="0" class="form-control" id="subAmountInput" placeholder="0.00">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Payment Mode</label>
+                                <input type="text" class="form-control" id="subPayModeInput" placeholder="UPI / Bank / Cash">
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label">Renewal Notes</label>
+                            <input type="text" class="form-control" id="subNotesInput" placeholder="Invoice #, reference, remarks...">
                         </div>
                     </form>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                     <button type="button" class="btn btn-primary" onclick="submitExtendPlan()">Update Plan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Admin Password Modal -->
+    <div class="modal fade" id="resetPasswordModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fas fa-key text-warning me-2"></i>Reset Admin Password</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="resetAdminId">
+                    <p class="small text-muted">Resetting password for: <strong id="resetAdminEmail"></strong></p>
+                    <div class="mb-2">
+                        <label class="form-label">New Password *</label>
+                        <input type="password" class="form-control" id="resetAdminNewPassword" minlength="6" placeholder="Minimum 6 characters">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-warning" onclick="submitResetAdminPassword()">Reset Password</button>
                 </div>
             </div>
         </div>
@@ -506,7 +742,6 @@
         </div>
     </div>
 
-    <!-- Scripts -->
     <div th:replace="fragments/commonJquery :: commonJquery"> </div>
 
     <script>
@@ -514,10 +749,22 @@
         const companyId = pathArray[pathArray.length - 2];
         let currentCompanyStatus = 'ACTIVE';
         let isCompanyDeleted = false;
+        let currentActivityPage = 0;
+        let currentActivityTotalPages = 1;
 
         $(document).ready(function () {
-            loadCompanyDashboard();
+            loadCompanyDashboard(0);
         });
+
+        function esc(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+
+        function formatInr(num) {
+            const val = Number(num || 0);
+            return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+        }
 
         function confirmDeleteCompany() {
             if (!isCompanyDeleted) {
@@ -535,13 +782,12 @@
         function executeDeleteToggle() {
             var method = isCompanyDeleted ? 'POST' : 'DELETE';
             var urlPath = isCompanyDeleted ? '/restore' : '';
-            
             $.ajax({
                 url: '/NRS/api/companies/' + companyId + urlPath,
                 type: method,
-                success: function (res) {
+                success: function () {
                     $('#deleteToggleModal').modal('hide');
-                    loadCompanyDashboard();
+                    loadCompanyDashboard(0);
                 },
                 error: function (err) {
                     alert('Error toggling company delete status: ' + (err.responseText || ''));
@@ -564,18 +810,14 @@
 
         function executeToggleStatus() {
             var newStatus = currentCompanyStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE';
-            var data = {
-                status: newStatus
-            };
-
             $.ajax({
                 url: '/NRS/api/companies/' + companyId + '/status',
                 type: 'PUT',
                 contentType: 'application/json',
-                data: JSON.stringify(data),
-                success: function (res) {
+                data: JSON.stringify({ status: newStatus }),
+                success: function () {
                     $('#statusToggleModal').modal('hide');
-                    loadCompanyDashboard();
+                    loadCompanyDashboard(0);
                 },
                 error: function (err) {
                     alert('Error updating status: ' + (err.responseText || ''));
@@ -591,73 +833,161 @@
             }
         }
 
-        function loadCompanyDashboard() {
+        function resetActivityFilters() {
+            $('#actTypeFilter').val('ALL');
+            $('#actFromDate').val('');
+            $('#actToDate').val('');
+            loadCompanyDashboard(0);
+        }
+
+        function changeActivityPage(delta) {
+            const next = currentActivityPage + delta;
+            if (next >= 0 && next < currentActivityTotalPages) {
+                loadCompanyDashboard(next);
+            }
+        }
+
+        function openResetPasswordModal(adminId, email) {
+            $('#resetAdminId').val(adminId);
+            $('#resetAdminEmail').text(email);
+            $('#resetAdminNewPassword').val('');
+            $('#resetPasswordModal').modal('show');
+        }
+
+        function submitResetAdminPassword() {
+            const adminId = $('#resetAdminId').val();
+            const newPassword = $('#resetAdminNewPassword').val();
+            if (!newPassword || newPassword.length < 6) {
+                alert('Password must be at least 6 characters.');
+                return;
+            }
             $.ajax({
-                url: '/NRS/api/companies/' + companyId + '/dashboard',
+                url: '/NRS/api/companies/' + companyId + '/admins/' + adminId + '/reset-password',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ newPassword: newPassword }),
+                success: function () {
+                    alert('Admin password reset successfully!');
+                    $('#resetPasswordModal').modal('hide');
+                    loadCompanyDashboard(currentActivityPage);
+                },
+                error: function (err) {
+                    alert('Error resetting password: ' + (err.responseText || ''));
+                }
+            });
+        }
+
+        function loadCompanyDashboard(page) {
+            const type = $('#actTypeFilter').val() || 'ALL';
+            const fromDate = $('#actFromDate').val() || '';
+            const toDate = $('#actToDate').val() || '';
+            let qs = `?type=${encodeURIComponent(type)}&page=${page || 0}&size=15`;
+            if (fromDate) qs += `&fromDate=${encodeURIComponent(fromDate)}`;
+            if (toDate) qs += `&toDate=${encodeURIComponent(toDate)}`;
+
+            $.ajax({
+                url: '/NRS/api/companies/' + companyId + '/dashboard' + qs,
                 type: 'GET',
                 success: function (data) {
                     var c = data.company;
                     currentCompanyStatus = c.status;
                     isCompanyDeleted = data.deleted;
-                    
+
                     $('#dashboardTitle').text(c.name + (isCompanyDeleted ? ' (DELETED)' : '') + ' - 360° Dashboard');
+                    if (data.dormant && !isCompanyDeleted) {
+                        $('#dormantAlertBadge').removeClass('d-none')
+                            .html('<i class="fas fa-moon me-1"></i>Dormant' + (data.daysSinceLastActivity >= 0 ? ' (' + data.daysSinceLastActivity + 'd)' : ''));
+                    } else {
+                        $('#dormantAlertBadge').addClass('d-none');
+                    }
+
+                    // Setup Checklist
+                    const pct = data.setupPercent || 0;
+                    $('#setupSummaryText').text(`${data.setupCompletedCount || 0} / ${data.setupTotalCount || 0} completed (${pct}%)`);
+                    $('#setupProgressBar').css('width', pct + '%')
+                        .removeClass('bg-success bg-warning bg-danger')
+                        .addClass(pct >= 80 ? 'bg-success' : (pct >= 50 ? 'bg-warning' : 'bg-danger'));
+                    if (data.setupChecklist && data.setupChecklist.length > 0) {
+                        $('#setupChecklistContainer').html(data.setupChecklist.map(item => `
+                            <div class="col-md-4 col-sm-6 checklist-item">
+                                <div class="d-flex align-items-center p-2 border rounded bg-light h-100">
+                                    <i class="fas ${item.completed ? 'fa-check-circle text-success' : 'fa-exclamation-circle text-warning'} me-2"></i>
+                                    <div>
+                                        <div class="fw-semibold">${esc(item.label)}</div>
+                                        <div class="text-muted small">${esc(item.detail)}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join(''));
+                    }
+
+                    // Profile Info
                     $('#infoName').text(c.name);
                     $('#infoIdBadge').text('ID: ' + c.id);
+                    $('#infoCodeBadge').text('Code: ' + (c.companyCode || 'N/A'));
                     $('#infoTagline').text(c.tagline || '');
                     $('#infoPhone').text(c.phone || 'N/A');
                     $('#infoEmail').text(c.email || 'N/A');
+                    $('#infoSupport').text([c.supportPhone, c.supportEmail].filter(Boolean).join(' / ') || 'N/A');
                     $('#infoWebsite').text(c.website || 'N/A');
+                    $('#infoGst').text(c.gstNumber || 'N/A');
+                    $('#infoPan').text(c.panNumber || 'N/A');
+                    $('#infoDefaultBranch').text(c.defaultBranch || 'N/A');
+                    $('#infoLocation').text([c.city, c.state, c.pincode].filter(Boolean).join(', ') || 'N/A');
+                    $('#infoMaxUsers').text(c.maxUsers && c.maxUsers > 0 ? c.maxUsers + ' seats' : 'Unlimited');
                     $('#infoCopyright').text(c.copyrightText || ('Copyright © ' + c.name));
                     $('#infoAddress').text(c.address || 'N/A');
+                    $('#infoCreatedAt').text(c.createdAt ? c.createdAt.substring(0, 10) : 'N/A');
 
                     var logoUrl = c.logo;
                     if (logoUrl && !logoUrl.startsWith('http://') && !logoUrl.startsWith('https://')) {
-                        if (!logoUrl.startsWith('/NRS')) {
-                            logoUrl = '/NRS' + (logoUrl.startsWith('/') ? logoUrl : '/' + logoUrl);
-                        }
+                        if (!logoUrl.startsWith('/NRS')) logoUrl = '/NRS' + (logoUrl.startsWith('/') ? logoUrl : '/' + logoUrl);
                     }
-                    if (logoUrl) {
-                        $('#infoLogoContainer').html('<img src="' + logoUrl + '" alt="Logo" style="max-height: 52px; max-width: 72px; object-fit: contain;">');
-                    } else {
-                        $('#infoLogoContainer').html('<i class="fas fa-building fa-2x text-muted"></i>');
-                    }
+                    $('#infoLogoContainer').html(logoUrl
+                        ? '<img src="' + esc(logoUrl) + '" alt="Logo" style="max-height: 52px; max-width: 72px; object-fit: contain;">'
+                        : '<i class="fas fa-building fa-2x text-muted"></i>');
 
                     if (c.bankName || c.accountNo) {
-                        var bText = (c.bankName || '') + (c.accountNo ? ' | A/C: ' + c.accountNo : '') + (c.ifscCode ? ' | IFSC: ' + c.ifscCode : '') + (c.branch ? ' | ' + c.branch : '');
-                        $('#infoBankDetails').text(bText);
+                        $('#infoBankDetails').text((c.bankName || '') + (c.accountNo ? ' | A/C: ' + c.accountNo : '') + (c.ifscCode ? ' | IFSC: ' + c.ifscCode : '') + (c.branch ? ' | ' + c.branch : ''));
                     } else {
                         $('#infoBankDetails').text('N/A (Not configured)');
                     }
 
-                    if (c.policyDoc) {
-                        $('#infoPolicyDoc').html('<a href="' + c.policyDoc + '" target="_blank" class="text-primary fw-bold text-decoration-none"><i class="fas fa-file-pdf me-1 text-danger"></i>View Custom Policy PDF</a>');
-                    } else {
-                        $('#infoPolicyDoc').html('<span class="text-muted"><i class="fas fa-file-pdf me-1 text-secondary"></i>Default Policy (NRS_Company_Policy_2025.pdf)</span>');
-                    }
-                    
+                    $('#infoPolicyDoc').html(c.policyDoc
+                        ? '<a href="' + esc(c.policyDoc) + '" target="_blank" class="text-primary fw-bold text-decoration-none"><i class="fas fa-file-pdf me-1 text-danger"></i>View Custom Policy PDF</a>'
+                        : '<span class="text-muted"><i class="fas fa-file-pdf me-1 text-secondary"></i>Default Policy (NRS_Company_Policy_2025.pdf)</span>');
+
                     if (isCompanyDeleted) {
                         $('#infoStatusBadge').html('<span class="badge bg-danger">DELETED</span>');
                         $('#deleteCompanyBtn').html('<i class="fas fa-trash-restore"></i> Restore').removeClass('btn-danger').addClass('btn-success');
                         $('#toggleStatusBtn').prop('disabled', true);
                     } else {
-                        $('#infoStatusBadge').html('<span class="badge ' + (c.status === 'ACTIVE' ? 'bg-success' : 'bg-secondary') + '">' + c.status + '</span>');
+                        $('#infoStatusBadge').html('<span class="badge ' + (c.status === 'ACTIVE' ? 'bg-success' : 'bg-secondary') + '">' + esc(c.status) + '</span>');
                         $('#deleteCompanyBtn').html('<i class="fas fa-trash"></i> Delete').removeClass('btn-success').addClass('btn-danger');
                         $('#toggleStatusBtn').prop('disabled', false);
                     }
-                    
-                    $('#infoCreatedAt').text(c.createdAt ? c.createdAt.substring(0, 10) : 'N/A');
-                    
                     if (c.status === 'ACTIVE') {
                         $('#toggleStatusBtn').html('<i class="fas fa-ban"></i> Deactivate').removeClass('btn-success').addClass('btn-outline-danger');
                     } else {
                         $('#toggleStatusBtn').html('<i class="fas fa-check-circle"></i> Reactivate').removeClass('btn-outline-danger').addClass('btn-success');
                     }
-                    
+
+                    // Populate Edit Modal
                     $('#editName').val(c.name || '');
+                    $('#editCompanyCode').val(c.companyCode || '');
                     $('#editStatus').val(c.status || 'ACTIVE');
+                    $('#editTagline').val(c.tagline || '');
+                    $('#editDefaultBranch').val(c.defaultBranch || '');
+                    $('#editMaxUsers').val(c.maxUsers || '');
+                    $('#editGstNumber').val(c.gstNumber || '');
+                    $('#editPanNumber').val(c.panNumber || '');
+                    $('#editPincode').val(c.pincode || '');
+                    $('#editCity').val(c.city || '');
+                    $('#editState').val(c.state || '');
+                    $('#editSupportEmail').val(c.supportEmail || '');
+                    $('#editSupportPhone').val(c.supportPhone || '');
                     $('#editLogo').val(c.logo || '');
                     $('#editPolicyDoc').val(c.policyDoc || '');
-                    $('#editTagline').val(c.tagline || '');
                     $('#editPhone').val(c.phone || '');
                     $('#editEmail').val(c.email || '');
                     $('#editWebsite').val(c.website || '');
@@ -669,35 +999,58 @@
                     $('#editIfscCode').val(c.ifscCode || '');
                     $('#editBranch').val(c.branch || '');
 
-                    if (data.primaryAdmin) {
-                        $('#adminInfoBody').html(`
-                            <h5 class="mb-1">${data.primaryAdmin.username}</h5>
-                            <p class="text-muted small mb-0">Admin ID: ${data.primaryAdmin.id}</p>
-                            <p class="text-muted small mb-0">Last Login: ${data.primaryAdmin.loginTime || 'Never'}</p>
-                        `);
+                    // Admins List
+                    const admins = data.admins || (data.primaryAdmin ? [data.primaryAdmin] : []);
+                    if (admins.length > 0) {
+                        $('#adminInfoBody').html(admins.map((a, idx) => `
+                            <div class="d-flex justify-content-between align-items-start ${idx > 0 ? 'mt-3 pt-3 border-top' : ''}">
+                                <div>
+                                    <div class="fw-bold">${esc(a.fullName || a.username)} ${idx === 0 ? '<span class="badge bg-primary ms-1">Primary</span>' : ''}</div>
+                                    <div class="small text-muted"><i class="fas fa-envelope me-1"></i>${esc(a.username)}</div>
+                                    ${a.phone ? `<div class="small text-muted"><i class="fas fa-phone me-1"></i>${esc(a.phone)}</div>` : ''}
+                                    <div class="small text-muted">ID: ${a.id} &middot; Last Login: ${esc(a.loginTime || 'Never')}</div>
+                                </div>
+                                <button class="btn btn-sm btn-outline-warning" onclick="openResetPasswordModal(${a.id}, '${esc(a.username)}')">
+                                    <i class="fas fa-key"></i> Reset
+                                </button>
+                            </div>
+                        `).join(''));
                     } else {
-                        $('#adminInfoBody').html('<p class="text-muted">No primary admin found.</p>');
+                        $('#adminInfoBody').html('<p class="text-muted mb-0">No admin users found.</p>');
                     }
 
+                    // Subscription
                     if (data.subscription) {
                         let sub = data.subscription;
                         $('#subPlan').text(sub.planName);
                         $('#subStart').text(sub.startDate);
                         $('#subEnd').text(sub.endDate);
                         $('#subDays').text(sub.daysRemaining);
-                        
+                        $('#subAmount').text(sub.amount != null ? formatInr(sub.amount) : '-');
+                        $('#subPaymentNotes').text(sub.paymentNotes ? 'Notes: ' + sub.paymentNotes : '');
                         let badgeClass = 'bg-success';
                         if (sub.status === 'EXPIRED' || sub.status === 'SUSPENDED') badgeClass = 'bg-danger';
                         else if (sub.status === 'EXPIRING_SOON') badgeClass = 'bg-warning text-dark';
-                        $('#subStatus').html('<span class="badge ' + badgeClass + '">' + sub.status + '</span>');
-                        
+                        $('#subStatus').html('<span class="badge ' + badgeClass + '">' + esc(sub.status) + '</span>');
+                        let pBadge = sub.paymentStatus === 'PAID' ? 'bg-success' : (sub.paymentStatus === 'TRIAL' ? 'bg-info text-dark' : 'bg-warning text-dark');
+                        $('#subPaymentStatus').html('<span class="badge ' + pBadge + '">' + esc(sub.paymentStatus || 'N/A') + '</span>');
                         $('#subStatusSelect').val(sub.status);
-                    } else {
-                        $('#subPlan').text('N/A');
-                        $('#subStatus').html('<span class="badge bg-secondary">NO PLAN</span>');
-                        $('#subDays').text('0');
+                        $('#subPayStatusSelect').val(sub.paymentStatus || 'PENDING');
                     }
 
+                    // Seat Usage Bar
+                    if (data.maxUsers && data.maxUsers > 0) {
+                        const usedPct = Math.min(100, Math.round((data.activeUsers * 100) / data.maxUsers));
+                        $('#seatUsageWrap').removeClass('d-none');
+                        $('#seatUsageText').text(`${data.activeUsers} / ${data.maxUsers} seats (${usedPct}%)`);
+                        $('#seatUsageBar').css('width', usedPct + '%')
+                            .removeClass('bg-success bg-warning bg-danger')
+                            .addClass(usedPct >= 90 ? 'bg-danger' : (usedPct >= 75 ? 'bg-warning' : 'bg-success'));
+                    } else {
+                        $('#seatUsageWrap').addClass('d-none');
+                    }
+
+                    // Modules
                     if (data.modules && data.modules.length > 0) {
                         const moduleNameMap = {
                             'ATTENDANCE': 'Timesheets',
@@ -712,51 +1065,87 @@
                             'WORK_UPDATES': 'Daily Work Updates',
                             'DOCUMENTS': 'Document Management'
                         };
-
-                        let html = '';
-                        data.modules.forEach(m => {
-                            let checked = m.enabled ? 'checked' : '';
-                            let label = moduleNameMap[m.code] || m.code.replace(/_/g, ' ');
-                            html += `
-                                <li class="list-group-item d-flex justify-content-between align-items-center py-2">
-                                    <span class="fw-semibold small">${label}</span>
-                                    <div class="form-check form-switch mb-0">
-                                        <input class="form-check-input module-toggle" type="checkbox" role="switch" data-code="${m.code}" ${checked}>
-                                    </div>
-                                </li>
-                            `;
-                        });
-                        $('#moduleList').html(html);
-                    } else {
-                        $('#moduleList').html('<li class="list-group-item text-center text-muted">No modules found.</li>');
+                        $('#moduleList').html(data.modules.map(m => `
+                            <li class="list-group-item d-flex justify-content-between align-items-center py-2">
+                                <span class="fw-semibold small">${moduleNameMap[m.code] || m.code.replace(/_/g, ' ')}</span>
+                                <div class="form-check form-switch mb-0">
+                                    <input class="form-check-input module-toggle" type="checkbox" role="switch" data-code="${m.code}" ${m.enabled ? 'checked' : ''}>
+                                </div>
+                            </li>
+                        `).join(''));
                     }
-                    
-                    $('#statTotalEmployees').text(data.totalEmployees);
-                    $('#statActiveUsers').text(data.activeUsers);
-                    $('#statSolarSites').text(data.solarSites);
-                    $('#statQuotations').text(data.quotations);
+
+                    // Metrics
+                    $('#statTotalEmployees').text(data.totalEmployees || 0);
+                    $('#statEmployeeBreakdown').text(`${data.activeEmployees || 0} active / ${data.inactiveEmployees || 0} inactive`);
+                    $('#statActiveUsers').text(data.activeUsers || 0);
+                    $('#statAttendanceToday').text(`${data.attendanceToday || 0} punched in today`);
+                    $('#statSolarSites').text(data.solarSites || 0);
+                    if (data.siteStatusBreakdown && Object.keys(data.siteStatusBreakdown).length > 0) {
+                        $('#statSiteBreakdown').text(Object.entries(data.siteStatusBreakdown).map(([k, v]) => `${k}: ${v}`).join(' · '));
+                    } else {
+                        $('#statSiteBreakdown').text('No sites yet');
+                    }
+                    $('#statInquiries').text(data.inquiries || 0);
+                    $('#statInquiriesThisMonth').text(data.inquiriesThisMonth || 0);
+                    $('#statQuotations').text(data.quotations || 0);
                     $('#statQuotationsThisMonth').text(data.quotationsThisMonth || 0);
-                    $('#statExpenses').text(data.expenses);
+                    $('#statQuotationsAmount').text(formatInr(data.quotationsAmountThisMonth));
+                    $('#statExpenses').text(data.expenses || 0);
                     $('#statExpensesThisMonth').text(data.expensesThisMonth || 0);
-                    $('#statPendingLeaves').text(data.pendingLeaves);
+                    $('#statExpensesAmount').text(formatInr(data.expensesAmountThisMonth));
+                    const pendTotal = (data.pendingLeaves || 0) + (data.pendingManualTimesheets || 0);
+                    $('#statPendingApprovals').text(pendTotal);
+                    $('#statApprovalBreakdown').text(`${data.pendingLeaves || 0} leaves / ${data.pendingManualTimesheets || 0} timesheets`);
                     $('#statLastLogin').text(data.lastLogin || 'Never');
                     $('#statLastActivity').text(data.lastActivity || 'None');
 
-                    // Render Recent Activities
+                    // Recent Activities + Pagination
+                    currentActivityPage = data.activityPage || 0;
+                    currentActivityTotalPages = data.activityTotalPages || 1;
+                    $('#activityPageInfo').text(`Page ${currentActivityPage + 1} of ${currentActivityTotalPages} (${data.activityTotal || 0} items)`);
+                    $('#actPrevBtn').prop('disabled', currentActivityPage <= 0);
+                    $('#actNextBtn').prop('disabled', currentActivityPage >= currentActivityTotalPages - 1);
+
                     if (data.recentActivities && data.recentActivities.length > 0) {
-                        let actHtml = '';
-                        data.recentActivities.forEach(a => {
-                            actHtml += `
-                                <tr>
-                                    <td><span class="badge ${a.badgeClass || 'bg-secondary'}"><i class="${a.icon || 'fas fa-info-circle'} me-1"></i>${a.type}</span></td>
-                                    <td class="fw-semibold">${a.description}</td>
-                                    <td class="text-muted small"><i class="far fa-clock me-1"></i>${a.timestamp}</td>
-                                </tr>
-                            `;
-                        });
-                        $('#activityTableBody').html(actHtml);
+                        $('#activityTableBody').html(data.recentActivities.map(a => `
+                            <tr>
+                                <td><span class="badge ${a.badgeClass || 'bg-secondary'}"><i class="${a.icon || 'fas fa-info-circle'} me-1"></i>${esc(a.type)}</span></td>
+                                <td class="fw-semibold small">${esc(a.description)}</td>
+                                <td class="text-muted small"><i class="far fa-clock me-1"></i>${esc(a.timestamp)}</td>
+                            </tr>
+                        `).join(''));
                     } else {
-                        $('#activityTableBody').html('<tr><td colspan="3" class="text-center text-muted py-3"><i class="fas fa-info-circle me-1"></i>No recent tenant activity found.</td></tr>');
+                        $('#activityTableBody').html('<tr><td colspan="3" class="text-center text-muted py-3">No matching activity found.</td></tr>');
+                    }
+
+                    // Renewal History
+                    if (data.subscriptionHistory && data.subscriptionHistory.length > 0) {
+                        $('#subHistoryBody').html(data.subscriptionHistory.map(h => `
+                            <tr class="small">
+                                <td>${esc((h.createdAt || '').substring(0, 10))}</td>
+                                <td class="fw-semibold">${esc(h.planName)}</td>
+                                <td>${esc(h.newEndDate || '-')}</td>
+                                <td>${h.amount != null ? formatInr(h.amount) + ' ' : ''}<span class="badge bg-light text-dark border">${esc(h.paymentStatus || '-')}</span></td>
+                                <td class="text-muted">${esc(h.changedBy || '-')}</td>
+                            </tr>
+                        `).join(''));
+                    } else {
+                        $('#subHistoryBody').html('<tr><td colspan="5" class="text-center text-muted py-3">No renewal history yet.</td></tr>');
+                    }
+
+                    // Audit Logs
+                    if (data.auditLogs && data.auditLogs.length > 0) {
+                        $('#auditLogBody').html(data.auditLogs.map(a => `
+                            <tr class="small">
+                                <td class="text-muted text-nowrap">${esc((a.createdAt || '').substring(0, 16))}</td>
+                                <td><span class="badge bg-dark">${esc(a.action)}</span></td>
+                                <td>${esc(a.summary)}</td>
+                                <td class="text-muted">${esc(a.performedBy || '-')}</td>
+                            </tr>
+                        `).join(''));
+                    } else {
+                        $('#auditLogBody').html('<tr><td colspan="4" class="text-center text-muted py-3">No audit entries yet.</td></tr>');
                     }
                 },
                 error: function (error) {
@@ -768,20 +1157,17 @@
 
         function submitModules() {
             var moduleUpdates = {};
-            $('.module-toggle').each(function() {
-                var code = $(this).data('code');
-                var enabled = $(this).is(':checked');
-                moduleUpdates[code] = enabled;
+            $('.module-toggle').each(function () {
+                moduleUpdates[$(this).data('code')] = $(this).is(':checked');
             });
-
             $.ajax({
                 url: '/NRS/api/companies/' + companyId + '/modules',
                 type: 'PUT',
                 contentType: 'application/json',
                 data: JSON.stringify(moduleUpdates),
-                success: function (res) {
+                success: function () {
                     alert('Modules updated successfully!');
-                    loadCompanyDashboard();
+                    loadCompanyDashboard(currentActivityPage);
                 },
                 error: function (err) {
                     alert('Error updating modules: ' + (err.responseText || ''));
@@ -792,13 +1178,23 @@
         function submitEditCompany() {
             var data = {
                 name: $('#editName').val(),
+                companyCode: $('#editCompanyCode').val(),
                 status: $('#editStatus').val(),
+                tagline: $('#editTagline').val(),
+                defaultBranch: $('#editDefaultBranch').val(),
+                maxUsers: $('#editMaxUsers').val(),
+                gstNumber: $('#editGstNumber').val(),
+                panNumber: $('#editPanNumber').val(),
+                pincode: $('#editPincode').val(),
+                city: $('#editCity').val(),
+                state: $('#editState').val(),
+                supportEmail: $('#editSupportEmail').val(),
+                supportPhone: $('#editSupportPhone').val(),
                 logo: $('#editLogo').val(),
                 policyDoc: $('#editPolicyDoc').val(),
                 phone: $('#editPhone').val(),
                 email: $('#editEmail').val(),
                 website: $('#editWebsite').val(),
-                tagline: $('#editTagline').val(),
                 copyrightText: $('#editCopyrightText').val(),
                 address: $('#editAddress').val(),
                 bankName: $('#editBankName').val(),
@@ -807,16 +1203,15 @@
                 ifscCode: $('#editIfscCode').val(),
                 branch: $('#editBranch').val()
             };
-
             $.ajax({
                 url: '/NRS/api/companies/' + companyId,
                 type: 'PUT',
                 contentType: 'application/json',
                 data: JSON.stringify(data),
-                success: function (res) {
+                success: function () {
                     alert('Company profile updated successfully!');
                     $('#editCompanyModal').modal('hide');
-                    loadCompanyDashboard();
+                    loadCompanyDashboard(currentActivityPage);
                 },
                 error: function (err) {
                     alert('Error updating company: ' + (err.responseText || ''));
@@ -827,52 +1222,34 @@
         function uploadCompanyLogo() {
             var fileInput = document.getElementById('logoFileInput');
             if (!fileInput.files || fileInput.files.length === 0) return;
-            var file = fileInput.files[0];
             var formData = new FormData();
-            formData.append('file', file);
-
+            formData.append('file', fileInput.files[0]);
             $.ajax({
                 url: '/NRS/api/companies/' + companyId + '/logo',
-                type: 'POST',
-                data: formData,
-                processData: false,
-                contentType: false,
+                type: 'POST', data: formData, processData: false, contentType: false,
                 success: function (res) {
                     alert('Logo uploaded successfully!');
-                    if (res && res.logoUrl) {
-                        $('#editLogo').val(res.logoUrl);
-                    }
-                    loadCompanyDashboard();
+                    if (res && res.logoUrl) $('#editLogo').val(res.logoUrl);
+                    loadCompanyDashboard(currentActivityPage);
                 },
-                error: function (err) {
-                    alert('Failed to upload logo: ' + (err.responseText || ''));
-                }
+                error: function (err) { alert('Failed to upload logo: ' + (err.responseText || '')); }
             });
         }
 
         function uploadCompanyPolicy() {
             var fileInput = document.getElementById('policyFileInput');
             if (!fileInput.files || fileInput.files.length === 0) return;
-            var file = fileInput.files[0];
             var formData = new FormData();
-            formData.append('file', file);
-
+            formData.append('file', fileInput.files[0]);
             $.ajax({
                 url: '/NRS/api/companies/' + companyId + '/policy',
-                type: 'POST',
-                data: formData,
-                processData: false,
-                contentType: false,
+                type: 'POST', data: formData, processData: false, contentType: false,
                 success: function (res) {
                     alert('Policy document uploaded successfully!');
-                    if (res && res.policyUrl) {
-                        $('#editPolicyDoc').val(res.policyUrl);
-                    }
-                    loadCompanyDashboard();
+                    if (res && res.policyUrl) $('#editPolicyDoc').val(res.policyUrl);
+                    loadCompanyDashboard(currentActivityPage);
                 },
-                error: function (err) {
-                    alert('Failed to upload policy document: ' + (err.responseText || ''));
-                }
+                error: function (err) { alert('Failed to upload policy document: ' + (err.responseText || '')); }
             });
         }
 
@@ -880,20 +1257,26 @@
             var data = {
                 planExtension: $('#planExtension').val(),
                 customEndDate: $('#customEndDate').val(),
-                status: $('#subStatusSelect').val()
+                status: $('#subStatusSelect').val(),
+                paymentStatus: $('#subPayStatusSelect').val(),
+                amount: $('#subAmountInput').val(),
+                paymentMode: $('#subPayModeInput').val(),
+                notes: $('#subNotesInput').val()
             };
-
             $.ajax({
                 url: '/NRS/api/companies/' + companyId + '/subscription',
                 type: 'PUT',
                 contentType: 'application/json',
                 data: JSON.stringify(data),
-                success: function (res) {
+                success: function () {
                     alert('Subscription updated successfully!');
                     $('#extendPlanModal').modal('hide');
                     $('#planExtension').val('NONE');
+                    $('#subAmountInput').val('');
+                    $('#subPayModeInput').val('');
+                    $('#subNotesInput').val('');
                     toggleCustomDate();
-                    loadCompanyDashboard();
+                    loadCompanyDashboard(currentActivityPage);
                 },
                 error: function (err) {
                     alert('Error updating subscription: ' + (err.responseText || ''));

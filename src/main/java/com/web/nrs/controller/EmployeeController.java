@@ -43,6 +43,12 @@ public class EmployeeController {
             @RequestParam(defaultValue = "asc") String sortDir,
             Model model
     ) {
+        Long currentTenant = com.web.nrs.config.TenantContext.getCurrentTenant();
+        Long rootAdminEmployeeId = null;
+        if (currentTenant != null && currentTenant > 0L) {
+            rootAdminEmployeeId = employeeService.ensureRootAdminEmployee(currentTenant);
+        }
+
         Pageable pageable = PaginationUtils.createPageable(page, size, sortBy, sortDir);
         Page<EmployeeListDTO> employeePage = employeeService.getAllEmployees(pageable);
         
@@ -57,6 +63,15 @@ public class EmployeeController {
                 })
                 .filter(m -> m.get("name") != null && !m.get("name").toString().isBlank())
                 .collect(Collectors.toList());
+
+        Long defaultMaintainerId = null;
+        if (rootAdminEmployeeId != null && maintainerList.size() <= 1) {
+            final Long targetId = rootAdminEmployeeId;
+            boolean existsInList = maintainerList.stream().anyMatch(m -> targetId.equals(m.get("id")));
+            if (existsInList) {
+                defaultMaintainerId = targetId;
+            }
+        }
         
         model.addAttribute("employees", employeePage.getContent());
         model.addAttribute("currentPage", page);
@@ -67,8 +82,10 @@ public class EmployeeController {
         model.addAttribute("sortDir", sortDir);
         model.addAttribute("reverseSortDir", sortDir.equals("asc") ? "desc" : "asc");
         model.addAttribute("maintainers", maintainerList);
+        model.addAttribute("defaultMaintainerId", defaultMaintainerId);
         model.addAttribute("rolesList", employeeService.getAllRoles());
         model.addAttribute("designationList", employeeService.getAllDesignation());
+        model.addAttribute("branches", employeeService.getBranchesForCurrentCompany());
         
         return "employee";
     }
